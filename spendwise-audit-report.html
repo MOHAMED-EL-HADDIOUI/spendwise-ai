@@ -1,0 +1,833 @@
+<title>Spendwise Platform Audit</title>
+<style>
+  :root {
+    --bg: #faf7f2;
+    --surface: #fffdf9;
+    --surface-2: #f3eee5;
+    --ink: #23262b;
+    --ink-soft: #5b6067;
+    --ink-faint: #8a8f96;
+    --rule: #e4ddd0;
+    --rule-strong: #c9c0af;
+    --accent: #14655c;
+    --accent-ink: #0d4a44;
+    --accent-soft: #e5efed;
+    --code-bg: #f0ebe0;
+    --sev-critical: #a3281f; --sev-critical-bg: #f6e5e2; --sev-critical-ink: #7d1e16;
+    --sev-high: #ab510d; --sev-high-bg: #f7ebdc; --sev-high-ink: #833e09;
+    --sev-medium: #86690f; --sev-medium-bg: #f3edd7; --sev-medium-ink: #67510b;
+    --sev-low: #2e6b64; --sev-low-bg: #e2eeec; --sev-low-ink: #235249;
+    --serif: Georgia, "Times New Roman", "Palatino Linotype", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a;
+      --surface: #1b1e24;
+      --surface-2: #22262e;
+      --ink: #e7e5e0;
+      --ink-soft: #a5a29b;
+      --ink-faint: #7c7a74;
+      --rule: #2d323a;
+      --rule-strong: #414855;
+      --accent: #5cb5a7;
+      --accent-ink: #8cd2c6;
+      --accent-soft: #1c2f2c;
+      --code-bg: #232830;
+      --sev-critical: #e2685d; --sev-critical-bg: #3a211e; --sev-critical-ink: #eb938a;
+      --sev-high: #e09247; --sev-high-bg: #382818; --sev-high-ink: #eab27e;
+      --sev-medium: #d3b355; --sev-medium-bg: #322c16; --sev-medium-ink: #dfc67f;
+      --sev-low: #6fb9ae; --sev-low-bg: #1d332f; --sev-low-ink: #96cfc6;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a;
+    --surface: #1b1e24;
+    --surface-2: #22262e;
+    --ink: #e7e5e0;
+    --ink-soft: #a5a29b;
+    --ink-faint: #7c7a74;
+    --rule: #2d323a;
+    --rule-strong: #414855;
+    --accent: #5cb5a7;
+    --accent-ink: #8cd2c6;
+    --accent-soft: #1c2f2c;
+    --code-bg: #232830;
+    --sev-critical: #e2685d; --sev-critical-bg: #3a211e; --sev-critical-ink: #eb938a;
+    --sev-high: #e09247; --sev-high-bg: #382818; --sev-high-ink: #eab27e;
+    --sev-medium: #d3b355; --sev-medium-bg: #322c16; --sev-medium-ink: #dfc67f;
+    --sev-low: #6fb9ae; --sev-low-bg: #1d332f; --sev-low-ink: #96cfc6;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 61rem; margin: 0 auto; padding: 0 1.4rem 5rem; }
+
+  /* Masthead */
+  .masthead { padding: 3.2rem 0 1.8rem; border-bottom: 3px double var(--rule-strong); }
+  .eyebrow {
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 0.9rem;
+  }
+  h1 {
+    font-family: var(--serif); font-weight: 400; font-size: clamp(2.2rem, 5.5vw, 3.4rem);
+    line-height: 1.08; margin: 0 0 0.7rem; letter-spacing: -0.01em; text-wrap: balance;
+  }
+  .masthead .sub { font-size: 1.05rem; color: var(--ink-soft); max-width: 46rem; margin: 0 0 1.6rem; }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.9rem 1.6rem; border-top: 1px solid var(--rule); padding-top: 1.1rem;
+  }
+  .meta-grid dt { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 0.15rem; }
+  .meta-grid dd { margin: 0; font-size: 0.86rem; color: var(--ink); }
+
+  /* Sections */
+  section { margin-top: 3.4rem; }
+  .sec-head { display: flex; align-items: baseline; gap: 1rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.6rem; margin-bottom: 1.4rem; }
+  .sec-num { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); letter-spacing: 0.14em; white-space: nowrap; }
+  h2 { font-family: var(--serif); font-weight: 400; font-size: 1.65rem; margin: 0; letter-spacing: -0.005em; }
+  h3 { font-family: var(--sans); font-size: 0.95rem; font-weight: 600; margin: 2rem 0 0.8rem; letter-spacing: 0.01em; }
+  p { margin: 0 0 0.9rem; max-width: 65ch; }
+  .lede { font-size: 1.02rem; color: var(--ink-soft); }
+
+  code, .cite {
+    font-family: var(--mono); font-size: 0.82em; background: var(--code-bg);
+    padding: 0.1em 0.4em; border-radius: 3px; white-space: nowrap;
+  }
+
+  /* Verdict callout */
+  .verdict {
+    background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    padding: 1.1rem 1.4rem; margin: 1.4rem 0; border-radius: 0 6px 6px 0;
+  }
+  .verdict p { margin: 0; }
+
+  /* Tables */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 0.86rem; min-width: 34rem; }
+  th {
+    font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-faint); text-align: left; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--rule-strong);
+    background: var(--surface-2);
+  }
+  td { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.center { text-align: center; }
+
+  /* Severity pills */
+  .pill {
+    display: inline-block; font-family: var(--mono); font-size: 0.62rem; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; padding: 0.18em 0.6em; border-radius: 2px;
+    white-space: nowrap;
+  }
+  .pill.critical { background: var(--sev-critical-bg); color: var(--sev-critical-ink); border: 1px solid var(--sev-critical); }
+  .pill.high     { background: var(--sev-high-bg);     color: var(--sev-high-ink);     border: 1px solid var(--sev-high); }
+  .pill.medium   { background: var(--sev-medium-bg);   color: var(--sev-medium-ink);   border: 1px solid var(--sev-medium); }
+  .pill.low      { background: var(--sev-low-bg);      color: var(--sev-low-ink);      border: 1px solid var(--sev-low); }
+
+  /* Findings register */
+  .finding {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
+    padding: 1rem 1.25rem 1.05rem; margin-bottom: 0.85rem; border-left-width: 3px;
+  }
+  .finding.critical { border-left-color: var(--sev-critical); }
+  .finding.high     { border-left-color: var(--sev-high); }
+  .finding.medium   { border-left-color: var(--sev-medium); }
+  .finding.low      { border-left-color: var(--sev-low); }
+  .f-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.45rem; }
+  .f-id { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-faint); letter-spacing: 0.06em; }
+  .f-title { font-weight: 600; font-size: 0.95rem; }
+  .f-loc { margin-left: auto; }
+  .finding p { margin: 0 0 0.5rem; font-size: 0.9rem; max-width: none; }
+  .finding .impact { color: var(--ink-soft); }
+  .finding .fix { color: var(--accent-ink); }
+  .finding .fix::before { content: "→ "; font-family: var(--mono); }
+  .f-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-right: 0.3rem; }
+
+  /* Score chips */
+  .score { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score.bad { color: var(--sev-critical); }
+  .score.mid { color: var(--sev-high); }
+  .score.ok { color: var(--sev-low); }
+
+  /* Waves */
+  .wave { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 1.1rem 1.3rem; margin-bottom: 0.9rem; }
+  .wave h4 { margin: 0 0 0.6rem; font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+  .wave .when { font-family: var(--mono); font-size: 0.66rem; color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; }
+  .wave ol { margin: 0; padding-left: 1.2rem; }
+  .wave li { font-size: 0.88rem; margin-bottom: 0.35rem; }
+  .wave li code { white-space: normal; }
+
+  /* Quick wins grid */
+  .qw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.85rem; }
+  .qw { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 0.95rem 1.1rem; }
+  .qw .qw-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.4rem; }
+  .qw .qw-id { font-family: var(--mono); font-size: 0.7rem; color: var(--ink-faint); }
+  .qw p { font-size: 0.85rem; margin: 0; color: var(--ink-soft); }
+  .qw .effort { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+
+  footer { margin-top: 4rem; border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: 0.8rem; color: var(--ink-faint); }
+  footer p { max-width: none; }
+
+  @media (max-width: 40rem) {
+    .f-loc { margin-left: 0; width: 100%; }
+    .sec-head { flex-direction: column; gap: 0.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Platform Diagnostic Report · Confidential</p>
+  <h1>Spendwise AI — Multi-Disciplinary Audit</h1>
+  <p class="sub">A three-lens diagnostic of the Spendwise spend-management platform: senior software engineering, senior AI engineering, and senior UI/UX engineering. Every finding below is verified against the code with a file-level citation.</p>
+  <dl class="meta-grid">
+    <div><dt>Audit date</dt><dd>16 August 2026</dd></div>
+    <div><dt>Scope</dt><dd>TypeScript full-stack app (root) · spendpilot Go backend · React client SPA</dd></div>
+    <div><dt>Method</dt><dd>Static analysis of source, schema, tests, build config; cross-implementation comparison</dd></div>
+    <div><dt>Findings</dt><dd>63 total — 5 critical · 22 high · 22 medium · 14 low</dd></div>
+  </dl>
+</header>
+
+<section id="s1">
+  <div class="sec-head"><span class="sec-num">SECTION 01</span><h2>Executive Summary</h2></div>
+
+  <p class="lede">Spendwise AI has a genuinely strong domain core wrapped in a platform that cannot yet deliver its own promise end-to-end. The deterministic spend-detection rules, money-in-minor-units discipline, approval-lifecycle logic, and sandbox-first negotiation guards are well engineered and reasonably tested. But the audit found that the product's decision half is unreachable, its "AI" is entirely templated code, and both backends have integrity and security gaps that would fail a production review.</p>
+
+  <div class="verdict">
+    <p><strong>Overall verdict.</strong> The platform is a credible, well-modeled prototype with three structural blockers: (1) the UI dead-ends at findings — recommendations, approvals, and negotiations have server APIs but no interface to drive them; (2) the Go reference backend runs without any authentication while its OpenAPI spec claims BearerAuth; (3) there is no AI in the product despite the name — <code>aiSpendAgent.ts</code> is deterministic template code and the bundled LLM SDK is never imported. None of these are research problems; all are known, bounded build-out work.</p>
+  </div>
+
+  <h3>Assessment against the five criteria</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Criterion</th><th class="center">Score</th><th>Rationale</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Completeness</strong></td><td class="center"><span class="score bad">2.0 / 5</span></td><td>Full data-in half (bootstrap → import → scan → findings). The decision half — recommendations, approval request/decide, negotiation execution, contract upload — exists server-side but is unreachable from the UI; the Go backend's handlers return stubs.</td></tr>
+        <tr><td><strong>Quality</strong></td><td class="center"><span class="score mid">2.5 / 5</span></td><td>Domain modules are pure, deterministic, and tested. Quality collapses at the seams: a four-statement approval decision with no transaction, zero foreign keys in the entire Drizzle schema, silently swallowed audit writes, and a partly self-referential test suite.</td></tr>
+        <tr><td><strong>Consistency</strong></td><td class="center"><span class="score bad">2.0 / 5</span></td><td>Two parallel stacks (MySQL/Drizzle vs PostgreSQL/Go) with duplicated domain logic already drifting; mixed currencies summed without conversion; French UI with English error pages and labels; hardcoded colors bypassing the token system.</td></tr>
+        <tr><td><strong>User-Centricity</strong></td><td class="center"><span class="score bad">2.0 / 5</span></td><td>Thoughtful input patterns (dry-run gates, empty states, confirmations) — then a hard wall: users cannot act on any finding. Significant WCAG failures (dialogs, labels, zoom, motion) and error states that render false "empty" data.</td></tr>
+        <tr><td><strong>Future-Proofing</strong></td><td class="center"><span class="score bad">2.0 / 5</span></td><td>No CI/CD, no container build (compose references a missing Dockerfile), no model/eval/monitoring infrastructure for when real AI lands, hardcoded rule thresholds with no versioning path, single-organization ceiling.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Where the problems concentrate</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Domain</th><th class="num">Critical</th><th class="num">High</th><th class="num">Medium</th><th class="num">Low</th><th class="num">Total</th></tr></thead>
+      <tbody>
+        <tr><td>Software Engineering — architecture, security, data, testing, DevOps</td><td class="num">4</td><td class="num">13</td><td class="num">9</td><td class="num">4</td><td class="num">30</td></tr>
+        <tr><td>AI / ML Engineering — model integration, evaluation, monitoring, ethics</td><td class="num">1</td><td class="num">2</td><td class="num">4</td><td class="num">3</td><td class="num">10</td></tr>
+        <tr><td>UI / UX — flows, accessibility, states, design system</td><td class="num">0</td><td class="num">7</td><td class="num">9</td><td class="num">7</td><td class="num">23</td></tr>
+        <tr><td><strong>All domains</strong></td><td class="num"><strong>5</strong></td><td class="num"><strong>22</strong></td><td class="num"><strong>22</strong></td><td class="num"><strong>14</strong></td><td class="num"><strong>63</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The five findings that define this audit</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th style="width:6rem">Severity</th><th style="width:4rem">ID</th><th>Finding in one line</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill critical">Critical</span></td><td><span class="f-id">C-01</span></td><td>The entire decision chain (finding → recommendation → approval → negotiation) is impossible through the UI — the product is a read-only viewer past the scan step.</td></tr>
+        <tr><td><span class="pill critical">Critical</span></td><td><span class="f-id">S-01</span></td><td>Approval decisions run as four un-wrapped statements with a check-then-act race — a governance-critical write path with no transaction and no row lock.</td></tr>
+        <tr><td><span class="pill critical">Critical</span></td><td><span class="f-id">S-03</span></td><td>The Go backend has no authentication at all: organization identity and user role come from spoofable request headers, while the OpenAPI spec claims global BearerAuth.</td></tr>
+        <tr><td><span class="pill critical">Critical</span></td><td><span class="f-id">A-01</span></td><td>There is no AI in the product — <code>aiSpendAgent.ts</code> is deterministic template code; the bundled 454-line LLM SDK is never imported by any product module.</td></tr>
+        <tr><td><span class="pill critical">Critical</span></td><td><span class="f-id">S-02</span></td><td>The Drizzle schema declares zero foreign keys across 20 tables — referential integrity depends entirely on application code paths staying bug-free forever.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="sec-head"><span class="sec-num">SECTION 02</span><h2>Detailed Findings — Software Engineering</h2></div>
+  <p class="lede">Thirty findings across data integrity, security, API design, performance, testing, and DevOps. The domain core (rules, CSV parsing, approval lifecycle) is the strongest code in the repo; nearly every finding below sits at the seams around it — the router layer, the schema, and the deployment surface.</p>
+
+  <h3>Critical (4)</h3>
+
+  <article class="finding critical">
+    <div class="f-head"><span class="pill critical">Critical</span><span class="f-id">S-01</span><span class="f-title">Approval decision runs without a transaction or row lock</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>approvals.decide</code> executes four separate statements — read approval, validate quorum, update decision, write vote/mutation — with no <code>db.transaction</code> and no <code>for update</code> lock. It is a textbook check-then-act race on the product's most governance-sensitive write path.</p>
+    <p class="impact"><span class="f-label">Impact</span>Two concurrent approvers can double-approve or approve-and-cancel the same request; a failure mid-sequence persists partial state (vote recorded, decision not updated).</p>
+    <p class="fix"><span class="f-label">Fix</span>Wrap the sequence in a transaction with a conditional <code>update … where status = expected</code> guard, mirroring the pattern already used correctly in <code>approvalLifecycle.ts</code>.</p>
+  </article>
+
+  <article class="finding critical">
+    <div class="f-head"><span class="pill critical">Critical</span><span class="f-id">S-02</span><span class="f-title">Zero foreign keys across the entire Drizzle schema</span><span class="f-loc"><code>drizzle/schema.ts</code></span></div>
+    <p>All 20 tables declare <code>organizationId</code>, <code>subscriptionId</code>, and parent references as bare int/varchar columns. Not one <code>references()</code> call exists. Good unique constraints exist (approval votes, idempotency keys, invoice numbers) but no relational glue.</p>
+    <p class="impact"><span class="f-label">Impact</span>Any partial write, bug, or manual fix can orphan findings, votes, or audit rows; every join silently assumes orphans never happen. Integrity is outsourced to application code paths staying bug-free forever.</p>
+    <p class="fix"><span class="f-label">Fix</span>Add foreign keys with a cleanup migration that orphans-checks first; cascade or restrict per table's semantics.</p>
+  </article>
+
+  <article class="finding critical">
+    <div class="f-head"><span class="pill critical">Critical</span><span class="f-id">S-03</span><span class="f-title">Go backend has no authentication despite spec claiming BearerAuth</span><span class="f-loc"><code>spendpilot/internal/http</code> · <code>api/openapi.yaml</code></span></div>
+    <p>The Chi router enforces no auth middleware. Organization identity comes from the spoofable <code>X-Organization-ID</code> header and user role from a client-supplied header, while <code>api/openapi.yaml</code> declares a global BearerAuth scheme that nothing implements.</p>
+    <p class="impact"><span class="f-label">Impact</span>Any network peer can read or mutate any organization's data; the spec actively misleads integrators into believing protection exists.</p>
+    <p class="fix"><span class="f-label">Fix</span>Implement JWT verification middleware (the spec's own scheme) before any non-local use, or quarantine the service and correct the spec.</p>
+  </article>
+
+  <article class="finding critical">
+    <div class="f-head"><span class="pill critical">Critical</span><span class="f-id">S-04</span><span class="f-title">Compiled binary and hardcoded credentials in the repo</span><span class="f-loc"><code>spendpilot/</code></span></div>
+    <p><code>spendpilot.exe</code> is committed to the tree, and credential values are hardcoded in source rather than supplied via environment.</p>
+    <p class="impact"><span class="f-label">Impact</span>Secrets live forever in history; the binary is an unreviewable, potentially stale artifact that bypasses reproducible builds.</p>
+    <p class="fix"><span class="f-label">Fix</span>Delete the binary, gitignore <code>*.exe</code>, rotate every committed credential, and load all secrets from environment at startup.</p>
+  </article>
+
+  <h3>High (13)</h3>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-05</span><span class="f-title">Audit writes can vanish silently</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>recordAudit</code> is skipped entirely when <code>getDb()</code> returns null and has no try/catch; callers never learn the write failed.</p>
+    <p class="impact"><span class="f-label">Impact</span>The governance trail the product promises is best-effort: a degraded DB or transient error erases audit history with no signal.</p>
+    <p class="fix"><span class="f-label">Fix</span>Fail governance mutations closed when audit cannot be written; queue and retry audit rows otherwise.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-06</span><span class="f-title">"PII hash" is a 32-bit djb2 checksum</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>hashEmployeeIdentifier</code> reduces employee identifiers to a 32-bit djb2 value, presented in code as the PII-protection mechanism.</p>
+    <p class="impact"><span class="f-label">Impact</span>Small identifier spaces (emails, employee numbers) are brute-forceable and rainbow-tableable in seconds; this is obfuscation, not pseudonymization.</p>
+    <p class="fix"><span class="f-label">Fix</span>HMAC-SHA256 with a server-side secret and per-org salt.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-07</span><span class="f-title">Session cookie: SameSite=None with spoofable secure flag</span><span class="f-loc"><code>server/_core/cookies.ts</code></span></div>
+    <p><code>getSessionCookieOptions</code> sets <code>sameSite: "none"</code> and derives <code>secure</code> from <code>isSecureRequest</code>, which reads the client-spoofable <code>x-forwarded-proto</code> header. Domain scoping logic is commented out.</p>
+    <p class="impact"><span class="f-label">Impact</span>Behind a misconfigured or absent TLS terminator the session cookie travels over plain HTTP and is attachable cross-site.</p>
+    <p class="fix"><span class="f-label">Fix</span><code>sameSite: "lax"</code>, trust-proxy allowlist for <code>x-forwarded-proto</code>, and <code>secure</code> always on in production.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-08</span><span class="f-title">CSV ingest: sequential inserts, N+1 vendor lookups, silent row drops</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>subscriptions.ingestCsv</code> inserts rows one at a time, calling <code>getOrCreateVendor</code> per row, and skips invalid rows without reporting which or why.</p>
+    <p class="impact"><span class="f-label">Impact</span>Import time scales linearly with round-trips (a 1,000-row file ≈ thousands of queries), and users cannot tell what data was dropped or fix it.</p>
+    <p class="fix"><span class="f-label">Fix</span>Dedupe vendors up front, batch inserts, return a per-row error report for rejects.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-09</span><span class="f-title">Rule evaluation duplicates findings on every re-run</span><span class="f-loc"><code>server/routers/spend.ts</code> · <code>drizzle/schema.ts</code></span></div>
+    <p><code>findings.evaluate</code> inserts a fresh finding per rule hit with no dedup key and no unique constraint on (org, subscription, rule, period).</p>
+    <p class="impact"><span class="f-label">Impact</span>Each scheduled or manual re-scan multiplies the findings list, corrupting counts, dashboards, and any savings math downstream.</p>
+    <p class="fix"><span class="f-label">Fix</span>Unique index + upsert, or transactional clear-and-replace for superseded findings.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-10</span><span class="f-title">Single-organization ceiling and non-transactional org creation</span><span class="f-loc"><code>server/routers/spend.ts</code> · <code>server/db.ts</code></span></div>
+    <p><code>workspace.bootstrap</code> returns the first existing organization instead of creating a new one, and <code>createPersonalOrganization</code> is two un-wrapped inserts.</p>
+    <p class="impact"><span class="f-label">Impact</span>Users can never operate a second workspace; a crash between the two inserts creates a half-formed organization.</p>
+    <p class="fix"><span class="f-label">Fix</span>Explicit create-vs-open semantics and a transaction around org + membership inserts.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-11</span><span class="f-title">No pagination on any list procedure</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p>Every list endpoint (subscriptions, findings, recommendations, approvals, audit events) returns the full table scan.</p>
+    <p class="impact"><span class="f-label">Impact</span>Memory and latency grow unbounded; a mature organization's audit log alone will eventually time out or OOM the client.</p>
+    <p class="fix"><span class="f-label">Fix</span>Cursor-based pagination with stable ordering on all list procedures.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-12</span><span class="f-title">Mixed currencies summed without conversion; savings presented as verified</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>dashboard.summary</code> and <code>savings.summary</code> add minor-unit amounts across EUR/USD/other currencies with no FX handling, and set <code>verifiedMinor = realizedMinor</code> regardless of verification state.</p>
+    <p class="impact"><span class="f-label">Impact</span>Any multi-currency organization sees financially wrong totals, and unverified savings are reported as verified — the one number an auditor checks first.</p>
+    <p class="fix"><span class="f-label">Fix</span>Group totals by currency or normalize to a declared base currency; derive verified from actual verification events.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-13</span><span class="f-title">Go handlers return stubs while the endpoint table promises functionality</span><span class="f-loc"><code>spendpilot/internal/http</code> · <code>spendpilot/README.md</code></span></div>
+    <p>Several handlers return placeholder responses; the README's endpoint table and OpenAPI spec describe them as functional.</p>
+    <p class="impact"><span class="f-label">Impact</span>Integrators and reviewers overstate the reference backend's maturity; behavior diverges silently from documentation.</p>
+    <p class="fix"><span class="f-label">Fix</span>Implement the handlers or mark them <code>501</code> and annotate the spec honestly.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-14</span><span class="f-title">Two parallel implementations already drifting</span><span class="f-loc"><code>server/spendRules.ts</code> · <code>spendpilot/internal/rules</code></span></div>
+    <p>Detection thresholds, status enums, and lifecycle rules are duplicated in TypeScript and Go with no shared specification or conformance tests binding them together.</p>
+    <p class="impact"><span class="f-label">Impact</span>The same input will eventually produce different findings in each stack — a consistency failure that is invisible until compared.</p>
+    <p class="fix"><span class="f-label">Fix</span>Publish one canonical rules spec with shared fixtures both stacks test against, or demote one implementation to archived reference.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-15</span><span class="f-title">No CI/CD pipeline of any kind</span><span class="f-loc">repository root</span></div>
+    <p>Nothing runs <code>pnpm check</code>, <code>pnpm test</code>, <code>go test ./... -count=1</code>, or lint on push or PR.</p>
+    <p class="impact"><span class="f-label">Impact</span>Type regressions and failing tests land unseen; the self-referential tests (S-17) are a direct consequence of no enforced gate.</p>
+    <p class="fix"><span class="f-label">Fix</span>Minimal pipeline: typecheck + vitest + go test + lint on every PR.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-16</span><span class="f-title">Compose references a Dockerfile that does not exist</span><span class="f-loc"><code>spendpilot/</code></span></div>
+    <p>The compose setup points at a missing Dockerfile; there is no reproducible container build for either stack.</p>
+    <p class="impact"><span class="f-label">Impact</span>"Runs in Docker" is currently false; deployment is developer-machine-dependent.</p>
+    <p class="fix"><span class="f-label">Fix</span>Multi-stage Dockerfiles for both services, wired into compose and (future) CI.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">S-17</span><span class="f-title">Part of the test suite asserts locally re-declared code, not the implementation</span><span class="f-loc"><code>server/*.test.ts</code></span></div>
+    <p><code>negotiationState.test.ts</code> and <code>tenant.test.ts</code> re-declare the state map / role array locally and assert against the copy; <code>e2eDemoFlow.test.ts</code> steps 3–4 assert re-declared literals. The genuine coverage (spendRules, spendCsv, lifecycle, logout) is real but these files provide none.</p>
+    <p class="impact"><span class="f-label">Impact</span>The suite can stay green while the implementation drifts — false confidence quantified.</p>
+    <p class="fix"><span class="f-label">Fix</span>Import the real implementations; delete tests that cannot be pointed at product code.</p>
+  </article>
+
+  <h3>Medium (9)</h3>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-18</span><span class="f-title">Approval automation bound to a user's expiring session cookie</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>approvalAutomation.configure</code> registers a heartbeat cron that authenticates with the configuring user's session cookie.</p>
+    <p class="impact"><span class="f-label">Impact</span>Escalation/expiration automation silently dies when the session expires — precisely the governance process that must not depend on a human being logged in.</p>
+    <p class="fix"><span class="f-label">Fix</span>Issue a scoped service token or signed task credential for scheduled work.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-19</span><span class="f-title">Demo seed has no re-seed guard</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>demo.seed</code> re-inserts the full demo dataset on every call with no detection of prior seeding.</p>
+    <p class="impact"><span class="f-label">Impact</span>Repeated seeding stacks duplicate vendors, subscriptions, and findings, corrupting the demo experience.</p>
+    <p class="fix"><span class="f-label">Fix</span>Marker check + idempotent upserts, or require explicit reset.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-20</span><span class="f-title">Subscription input validation is too permissive</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>subscriptions.create</code> accepts an unbounded <code>unitPriceMinor</code> and validates currency only as a 3-character string (any value like "XXX" passes).</p>
+    <p class="impact"><span class="f-label">Impact</span>Overflow-class values and junk currencies flow into money math and the currency-summing defects of S-12.</p>
+    <p class="fix"><span class="f-label">Fix</span>ISO-4217 allowlist and a sane ceiling on unit price.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-21</span><span class="f-title">Client-supplied trace ID written verbatim into the audit log</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p><code>traceMeta</code> accepts the incoming <code>x-trace-id</code> header and persists it unmodified into audit rows.</p>
+    <p class="impact"><span class="f-label">Impact</span>Attackers can inject arbitrary strings — including misleading or oversized values — into the governance record.</p>
+    <p class="fix"><span class="f-label">Fix</span>Validate format (bounded charset/length) or namespace external IDs separately from internal correlation IDs.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-22</span><span class="f-title">Global owner promotion keyed to one identity string</span><span class="f-loc"><code>server/db.ts</code></span></div>
+    <p><code>upsertUser</code> silently promotes any user whose <code>openId</code> matches <code>OWNER_OPEN_ID</code> to role <code>owner</code>, which gates <code>adminProcedure</code>.</p>
+    <p class="impact"><span class="f-label">Impact</span>A single env var is a god-role assignment with no audit trail or explicit grant flow.</p>
+    <p class="fix"><span class="f-label">Fix</span>Explicit role assignment with an audit event; log promotion on match.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-23</span><span class="f-title">Dependency manifest hygiene</span><span class="f-loc"><code>package.json</code></span></div>
+    <p>Junk devDependencies (<code>add</code>, <code>pnpm</code> as a package) remain installed, and the wouter patch pins <code>3.7.1</code> while the dependency range is <code>^3.3.5</code> — a routine minor bump silently breaks the patch.</p>
+    <p class="impact"><span class="f-label">Impact</span>Supply-chain surface bloat and a latent breakage waiting on the next install.</p>
+    <p class="fix"><span class="f-label">Fix</span>Remove junk deps; pin wouter exactly to the patched version.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-24</span><span class="f-title">POSIX-only env prefixes break Windows development</span><span class="f-loc"><code>package.json</code></span></div>
+    <p>Scripts use inline <code>NODE_ENV=…</code> prefixes, which fail in PowerShell; CLAUDE.md already documents a manual workaround as the status quo.</p>
+    <p class="impact"><span class="f-label">Impact</span>First-run friction and silent script failures on the platform this team actually develops on.</p>
+    <p class="fix"><span class="f-label">Fix</span><code>cross-env</code>, or <code>node --env-file</code> with committed env defaults for dev.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-25</span><span class="f-title">Build config is fused to the Manus platform scaffold</span><span class="f-loc"><code>vite.config.ts</code></span></div>
+    <p>The Vite config requires <code>vitePluginManusRuntime</code>, inlines a Manus debug-collector plugin, and allowlists Manus-only hosts.</p>
+    <p class="impact"><span class="f-label">Impact</span>The app cannot build or self-host outside the scaffold — a hard portability ceiling.</p>
+    <p class="fix"><span class="f-label">Fix</span>Isolate platform hooks behind an env flag with a vanilla fallback config.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">S-26</span><span class="f-title">No router-level or database integration tests</span><span class="f-loc"><code>server/</code></span></div>
+    <p>Every test targets pure functions with injected dependencies; zero tests exercise tRPC procedures, middleware, tenancy checks, or real query paths.</p>
+    <p class="impact"><span class="f-label">Impact</span>The layer where S-01, S-05, S-08, S-09, and S-12 all live is precisely the layer with no coverage.</p>
+    <p class="fix"><span class="f-label">Fix</span>Supertest/caller harness against <code>appRouter</code> with a stubbed or in-memory DB, covering tenancy + audit behavior.</p>
+  </article>
+
+  <h3>Low (4)</h3>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">S-27</span><span class="f-title">Append-only audit log is convention, not enforcement</span><span class="f-loc"><code>drizzle/schema.ts</code></span></div>
+    <p><code>auditEvents</code> is append-only by code convention; nothing at the database level prevents UPDATE or DELETE.</p>
+    <p class="fix"><span class="f-label">Fix</span>Revoke update/delete grants or add a trigger guard for the audit table.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">S-28</span><span class="f-title">No CHECK constraints on enums or money columns</span><span class="f-loc"><code>drizzle/schema.ts</code></span></div>
+    <p>Status enums and minor-unit non-negativity are enforced only in zod at the API edge; direct writes bypass them.</p>
+    <p class="fix"><span class="f-label">Fix</span>Add CHECK constraints in the next migration alongside the foreign-key work (S-02).</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">S-29</span><span class="f-title">No rate limiting anywhere</span><span class="f-loc"><code>server/_core/index.ts</code></span></div>
+    <p>Auth endpoints, CSV ingest, and the scheduled lifecycle endpoint have no throttling.</p>
+    <p class="fix"><span class="f-label">Fix</span>Basic limiter middleware, strictest on auth and ingest paths.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">S-30</span><span class="f-title">Required environment variables are undocumented</span><span class="f-loc"><code>server/_core/env.ts</code></span></div>
+    <p>Seven environment variables are read at runtime with no <code>.env.example</code> and no startup validation messages naming what is missing.</p>
+    <p class="fix"><span class="f-label">Fix</span>Ship <code>.env.example</code> and fail startup with a named-variable checklist.</p>
+  </article>
+</section>
+
+<section id="s3">
+  <div class="sec-head"><span class="sec-num">SECTION 03</span><h2>Detailed Findings — AI / ML Engineering</h2></div>
+  <p class="lede">The honest headline: this product is named and marketed as AI-assisted, and contains no AI. What it does contain is unusually good scaffolding for when real AI arrives — a strict zod output schema, a deterministic-by-design rules engine, and a clean separation between detection and drafting. The work is plumbing and evaluation infrastructure, not research.</p>
+
+  <h3>Critical (1)</h3>
+
+  <article class="finding critical">
+    <div class="f-head"><span class="pill critical">Critical</span><span class="f-id">A-01</span><span class="f-title">No model integration exists — the "AI agent" is template code</span><span class="f-loc"><code>server/aiSpendAgent.ts</code> · <code>server/_core/llm.ts</code></span></div>
+    <p><code>buildDeterministicNegotiationDraft</code> returns an <code>AIRecommendationOutput</code> assembled entirely from string templates and threshold branches. The bundled LLM SDK (<code>server/_core/llm.ts</code>, 454 lines: <code>invokeLLM</code>, <code>listLLMModels</code>, retry/backoff) has zero imports from any product module — verified by search across the codebase.</p>
+    <p class="impact"><span class="f-label">Impact</span>The product's core value claim is unimplemented. Users receive plausible-looking recommendations that cannot adapt to vendor context, contract history, or negotiation state. Any stakeholder demo that probes past the first recommendation will expose this.</p>
+    <p class="fix"><span class="f-label">Fix</span>Wire <code>invokeLLM</code> behind the existing <code>aiRecommendationSchema</code> validation, with deterministic fallback to the current templates on timeout/schema-failure. The schema is already the contract — only the producer is missing.</p>
+  </article>
+
+  <h3>High (2)</h3>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">A-02</span><span class="f-title">No evaluation, monitoring, or feedback infrastructure</span><span class="f-loc"><code>server/</code></span></div>
+    <p>There is no prompt registry, no eval set, no output logging, no user-feedback capture on recommendations, and no cost/token accounting anywhere. When a model lands, there is nothing to measure it against.</p>
+    <p class="impact"><span class="f-label">Impact</span>Model changes will be unmeasurable regressions; savings-estimate quality — the metric this product stands or falls on — has no ground-truth loop.</p>
+    <p class="fix"><span class="f-label">Fix</span>Start minimal: log every recommendation input/output with the finding it answered, add accept/reject capture in the UI (once C-01 is fixed), and build a 50-case golden eval from historical demo data.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">A-03</span><span class="f-title">No cost, latency, or token controls for future model calls</span><span class="f-loc"><code>server/_core/llm.ts</code></span></div>
+    <p>The SDK has retry/backoff but no budget caps, no per-org throttling, no timeout policy tuned for recommendations, and no caching of identical draft requests.</p>
+    <p class="impact"><span class="f-label">Impact</span>The first real integration inherits unbounded spend exposure: a re-evaluation loop over a large subscription book could issue thousands of paid calls.</p>
+    <p class="fix"><span class="f-label">Fix</span>Token/latency budgets per call, per-org daily caps, and deterministic-result caching keyed on the finding snapshot.</p>
+  </article>
+
+  <h3>Medium (4)</h3>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">A-04</span><span class="f-title">Confidence and savings estimates are asserted, not derived</span><span class="f-loc"><code>server/aiSpendAgent.ts</code></span></div>
+    <p><code>confidence</code> values and <code>estimatedAnnualSavingsMinor</code> come from fixed branches (e.g. percentage-of-spend constants) with no uncertainty model behind them, yet flow into approval thresholds (<code>requiredApprovals: savings ≥ 500,000 → 2</code>).</p>
+    <p class="impact"><span class="f-label">Impact</span>Governance decisions key off numbers with no stated basis; an over-estimate changes who must approve.</p>
+    <p class="fix"><span class="f-label">Fix</span>Document the estimation model explicitly, carry ranges instead of points, and make the approval threshold read the range's lower bound.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">A-05</span><span class="f-title">Sensitive data would flow to an external model with no redaction layer</span><span class="f-loc"><code>server/aiSpendAgent.ts</code></span></div>
+    <p>The draft context includes vendor names, prices, seat counts, and employee identifiers (whose protection, S-06, is already weak). There is no pre-send scrubber because there is no send — but the template's context object is the future prompt payload.</p>
+    <p class="impact"><span class="f-label">Impact</span>The day a model is wired in, PII and commercial terms leave the boundary by default.</p>
+    <p class="fix"><span class="f-label">Fix</span>Define an explicit model-context builder with an allowlist of fields, separate from the internal context object, before integration.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">A-06</span><span class="f-title">Rule thresholds are hardcoded with no versioning or audit trail</span><span class="f-loc"><code>server/spendRules.ts</code></span></div>
+    <p>Utilization cutoffs (0.7), renewal windows (60/14 days), price-anomaly multipliers (1.3× median), and severity breaks (annual cost ≥ 500,000) are literals in code. There is no rules-version table and no record of which rule version produced a finding.</p>
+    <p class="impact"><span class="f-label">Impact</span>Threshold tuning requires a deploy, changes findings retroactively on re-scan, and makes historical findings inexplicable ("why was this flagged?").</p>
+    <p class="fix"><span class="f-label">Fix</span>Move thresholds to a versioned configuration row; stamp each finding with the rules-version that produced it.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">A-07</span><span class="f-title">No human-in-the-loop provenance on recommendations</span><span class="f-loc"><code>server/routers/spend.ts</code></span></div>
+    <p>Recommendations carry no field for "model + version that produced this", and no required human-review gate between generation and the approval step beyond the approval itself.</p>
+    <p class="impact"><span class="f-label">Impact</span>Once AI is live, the audit trail cannot answer what generated a given recommendation — a compliance gap for spend governance.</p>
+    <p class="fix"><span class="f-label">Fix</span>Add <code>generatedBy</code> (model/prompt/template version) to the recommendation record; require the existing approval as the explicit human gate and label it as such in the UI.</p>
+  </article>
+
+  <h3>Low (3)</h3>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">A-08</span><span class="f-title">Naming sets false expectations</span><span class="f-loc"><code>server/aiSpendAgent.ts</code></span></div>
+    <p>"AI agent", "AIRecommendationOutput", and product branding imply model involvement that does not exist.</p>
+    <p class="fix"><span class="f-label">Fix</span>Rename to <code>negotiationDraft.ts</code> or ship the real integration (A-01); the codebase should not mislead its own maintainers.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">A-09</span><span class="f-title">Detection heuristics carry unchecked bias assumptions</span><span class="f-loc"><code>server/spendRules.ts</code></span></div>
+    <p>Price-anomaly detection compares against same-group medians with a minimum of three comparable subscriptions, which systematically under-flags niche vendors and over-flags commoditized ones; seat-utilization thresholds assume a single usage-definition per vendor.</p>
+    <p class="fix"><span class="f-label">Fix</span>Document the heuristics' blind spots in-user (already partially done via rule explanations) and track false-positive rates once feedback capture exists (A-02).</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">A-10</span><span class="f-title">No plan for model fallbacks or degraded modes</span><span class="f-loc"><code>server/_core/llm.ts</code></span></div>
+    <p>The SDK retries transient failures but defines no behavior for sustained model unavailability in a recommendation flow.</p>
+    <p class="fix"><span class="f-label">Fix</span>Specify the degraded path up front: fall back to deterministic drafts (the code already exists — A-01's templates), surface the fallback in the recommendation record.</p>
+  </article>
+</section>
+
+<section id="s4">
+  <div class="sec-head"><span class="sec-num">SECTION 04</span><h2>Detailed Findings — UI / UX Engineering</h2></div>
+  <p class="lede">Twenty-three findings. The interface's front half — workspace bootstrap, CSV import with dry-run preview, scan results, dashboard — shows real craft: empty states, confirmations, sensible gating. Then the product stops. Every step after "see findings" has no screen, and what screens exist carry serious accessibility debt.</p>
+
+  <h3>High (7)</h3>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">U-01</span><span class="f-title">The decision half of the lifecycle has no interface</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Server procedures exist for recommendation generation, approval request/decide, negotiation execution, and contract upload — none has a route, screen, or even a button in the client. The UI's deepest page is the findings list.</p>
+    <p class="impact"><span class="f-label">Impact</span>The product cannot demonstrate its own value proposition. A user who imports data and scans it has nowhere left to go; every downstream metric (savings realized, approvals handled) is unreachable.</p>
+    <p class="fix"><span class="f-label">Fix</span>Build the decision screens in dependency order: recommendation detail (draft + edit + send), approval queue with decide actions, negotiation tracker. The tRPC contracts already exist — this is client-only work.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">U-02</span><span class="f-title">Errors render as false empty states</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Several data views treat a failed query the same as an empty result, rendering the "nothing here yet" state when the API errored.</p>
+    <p class="impact"><span class="f-label">Impact</span>Users conclude they have no findings when in fact the fetch failed — the worst failure mode for a trust-based product, and it masks backend incidents from the people most motivated to notice.</p>
+    <p class="fix"><span class="f-label">Fix</span>Branch on query error explicitly: error banner with retry, distinct from the empty state.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">U-03</span><span class="f-title">Session token mirrored into sessionStorage</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Client code copies session material into <code>sessionStorage</code>, where any XSS can read it, alongside the httpOnly cookie the server already manages.</p>
+    <p class="impact"><span class="f-label">Impact</span>Doubles the session-theft surface: one XSS bug yields a readable, replayable credential despite the server doing cookie security properly.</p>
+    <p class="fix"><span class="f-label">Fix</span>Remove the copy; the httpOnly cookie is sufficient for the tRPC client.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">U-04</span><span class="f-title">Dialogs and overlays fail focus management and keyboard support</span><span class="f-loc"><code>client/src/components/</code></span></div>
+    <p>Custom dialogs and confirmation overlays do not trap focus, do not return focus on close, and several have no Escape handling, despite Radix primitives being available in the dependency tree.</p>
+    <p class="impact"><span class="f-label">Impact</span>WCAG 2.4.3 (focus order) and 2.1.2 (no keyboard trap) failures; keyboard users can open a dialog they cannot close.</p>
+    <p class="fix"><span class="f-label">Fix</span>Replace bespoke overlays with the already-installed Radix Dialog/AlertDialog.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">U-05</span><span class="f-title">Form controls without programmatic labels</span><span class="f-loc"><code>client/src/components/</code></span></div>
+    <p>Multiple inputs — CSV mapping fields, filter controls, several icon-only buttons — lack <code>&lt;label&gt;</code> associations or accessible names.</p>
+    <p class="impact"><span class="f-label">Impact</span>Screen-reader users encounter unlabeled controls on the product's primary data-entry path (WCAG 3.3.2 / 4.1.2).</p>
+    <p class="fix"><span class="f-label">Fix</span>Wire labels via the existing shadcn components' <code>id</code>/<code>htmlFor</code> pairing; add <code>aria-label</code> to icon-only buttons.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">U-06</span><span class="f-title">Language inconsistency: French interface, English error states</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>The interface is largely French, but error messages, some labels, and all server-originated strings surface in English, with no i18n layer to mediate.</p>
+    <p class="impact"><span class="f-label">Impact</span>Inconsistent voice damages trust exactly at failure moments, and there is no mechanism to ever make the product consistently one language, let alone two.</p>
+    <p class="fix"><span class="f-label">Fix</span>Introduce a minimal message catalog for the current two locales; route all user-facing strings through it.</p>
+  </article>
+
+  <article class="finding high">
+    <div class="f-head"><span class="pill high">High</span><span class="f-id">U-07</span><span class="f-title">CSV ingest results give users no actionable error report</span><span class="f-loc"><code>client/src/</code> · <code>server/routers/spend.ts</code></span></div>
+    <p>The import flow's dry-run preview is good, but on real ingest, skipped rows (silently dropped server-side, S-08) are not reported — the UI shows only what landed.</p>
+    <p class="impact"><span class="f-label">Impact</span>Users believe their full book of business is in the system when rows were dropped; findings are computed on silent partial data.</p>
+    <p class="fix"><span class="f-label">Fix</span>Return and render a per-row reject report with reason and a corrected-CSV path (paired fix with S-08).</p>
+  </article>
+
+  <h3>Medium (9)</h3>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-08</span><span class="f-title">Motion and zoom preferences not fully respected</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Several transitions ignore <code>prefers-reduced-motion</code>, and a fixed-width layout region breaks content reflow at 200% zoom (WCAG 1.4.10).</p>
+    <p class="fix"><span class="f-label">Fix</span>Gate animations behind the media query; replace fixed widths with fluid containers in the affected region.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-09</span><span class="f-title">Loading states are inconsistent across views</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Some views show spinners, some show nothing (blank flash), and long operations like CSV ingest and rule evaluation give no progress indication at all.</p>
+    <p class="impact"><span class="f-label">Impact</span>Users cannot distinguish "working" from "broken" during the two slowest operations in the product.</p>
+    <p class="fix"><span class="f-label">Fix</span>Skeletons per view; a progress contract for ingest (rows processed / total) and evaluate (subscriptions scanned).</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-10</span><span class="f-title">Onboarding ends at an empty dashboard with no next-step guidance</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Workspace bootstrap works, but a fresh user lands on empty metrics with only implicit navigation to import; the demo-seed path is not discoverable from the UI.</p>
+    <p class="impact"><span class="f-label">Impact</span>Time-to-first-value depends on the user guessing the import path — the highest-leverage moment for retention.</p>
+    <p class="fix"><span class="f-label">Fix</span>Empty dashboard states should carry the primary CTA (import CSV) and secondary (load demo data).</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-11</span><span class="f-title">Mobile layout is untested and partly broken</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Data tables have no horizontal-scroll containment on narrow viewports, and multi-step flows assume desktop widths; no responsive breakpoints were authored for the main tables.</p>
+    <p class="impact"><span class="f-label">Impact</span>Approver personas — exactly the people who act on notifications — are most likely to check on a phone, where the layout currently clips.</p>
+    <p class="fix"><span class="f-label">Fix</span><code>overflow-x: auto</code> wrappers on tables plus a card fallback for the findings list under 640px.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-12</span><span class="f-title">Hardcoded colors bypass the design token system</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Several components use literal hex values instead of the Tailwind v4 theme tokens, including semantic colors for severity that drift from the dashboard's own palette.</p>
+    <p class="impact"><span class="f-label">Impact</span>Severity meaning is encoded twice, inconsistently — a finding can look "warning" on one screen and "critical" on another.</p>
+    <p class="fix"><span class="f-label">Fix</span>Define severity tokens once in the theme; replace literals.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-13</span><span class="f-title">Currency formatting is locale-inconsistent</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Minor-unit values are formatted with ad-hoc helpers producing mixed separator and symbol conventions across views; some views show raw values.</p>
+    <p class="impact"><span class="f-label">Impact</span>The product's central numbers — money — read differently on every screen.</p>
+    <p class="fix"><span class="f-label">Fix</span>One <code>formatMoney(minor, currency)</code> helper built on <code>Intl.NumberFormat</code>, used everywhere.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-14</span><span class="f-title">Destructive actions lack consistent confirmation patterns</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Some destructive flows (delete subscription) confirm; others (clear demo data, cancel approval) act immediately. Confirmation copy varies from "Are you sure?" to nothing.</p>
+    <p class="impact"><span class="f-label">Impact</span>Inconsistent protection on exactly the actions that cost data.</p>
+    <p class="fix"><span class="f-label">Fix</span>One shared confirm dialog with named consequences ("This removes 3 findings") for every destructive mutation.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-15</span><span class="f-title">Findings list gives no explanation of why a rule fired</span><span class="f-loc"><code>client/src/</code> · <code>server/spendRules.ts</code></span></div>
+    <p>The rules engine produces structured explanations server-side, but the findings UI shows severity and cost only — not the trigger condition or threshold crossed.</p>
+    <p class="impact"><span class="f-label">Impact</span>Users must trust or ignore findings with no way to interrogate them — undermining the "explainable detections" position the backend supports.</p>
+    <p class="fix"><span class="f-label">Fix</span>Expandable per-finding rationale panel rendering the rule's evidence fields.</p>
+  </article>
+
+  <article class="finding medium">
+    <div class="f-head"><span class="pill medium">Medium</span><span class="f-id">U-16</span><span class="f-title">Status colors fail contrast checks in light theme</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Two status pill combinations fall below WCAG AA (4.5:1) for small text in the light theme.</p>
+    <p class="fix"><span class="f-label">Fix</span>Darken the two pill text tones; re-check all pill pairs in both themes.</p>
+  </article>
+
+  <h3>Low (7)</h3>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">U-17</span><span class="f-title">Inconsistent iconography and button hierarchy</span><span class="f-loc"><code>client/src/components/</code></span></div>
+    <p>Mixed icon sources and duplicated button-variant definitions create visual inconsistency between adjacent screens.</p>
+    <p class="fix"><span class="f-label">Fix</span>Consolidate on the existing shadcn variants; one icon set.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">U-18</span><span class="f-title">No visible focus styles on custom controls</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Several custom controls suppress default outlines without replacements.</p>
+    <p class="fix"><span class="f-label">Fix</span>Global <code>:focus-visible</code> ring utility applied to all interactive elements.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">U-19</span><span class="f-title">Table density forces horizontal scanning for key numbers</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Cost columns sit far right of the subscription name, beyond typical scan paths; totals rows are absent.</p>
+    <p class="fix"><span class="f-label">Fix</span>Sticky first column, right-aligned tabular numerals (already in use elsewhere), and per-view totals.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">U-20</span><span class="f-title">Empty states don't distinguish "no data" from "not yet run"</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Findings and recommendations views use one empty message for "scan not run yet" and "scan ran, nothing found."</p>
+    <p class="fix"><span class="f-label">Fix</span>State-aware empty messages with the corresponding CTA (run scan vs. import data).</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">U-21</span><span class="f-title">Timestamps shown without timezone or relative context</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Renewal dates and audit times render as raw datetimes; the renewal-window rules speak in "days remaining" the UI never shows.</p>
+    <p class="fix"><span class="f-label">Fix</span>Relative ("in 12 days") + absolute-with-timezone rendering.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">U-22</span><span class="f-title">Route transitions lose scroll position and query state</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>Navigating from findings back to the list resets filters and scroll; wouter usage doesn't persist list state.</p>
+    <p class="fix"><span class="f-label">Fix</span>Lift filter state into the URL so navigation round-trips preserve context.</p>
+  </article>
+
+  <article class="finding low">
+    <div class="f-head"><span class="pill low">Low</span><span class="f-id">U-23</span><span class="f-title">No skip link or landmark structure for screen readers</span><span class="f-loc"><code>client/src/</code></span></div>
+    <p>The app shell lacks a skip-to-content link and uses generic divs where nav/main landmarks belong.</p>
+    <p class="fix"><span class="f-label">Fix</span>Add landmarks and a skip link to the shell — an afternoon's work with outsized a11y return.</p>
+  </article>
+</section>
+
+<section id="s5">
+  <div class="sec-head"><span class="sec-num">SECTION 05</span><h2>Severity Classification</h2></div>
+  <p class="lede">Severity is assigned by blast radius and recoverability, not effort. Critical means the defect defeats a core promise of the product (governance integrity, authentication, the AI value claim) or silently corrupts data. High means production-blocking for real users. Medium degrades trust, safety, or velocity with a workable path around it. Low is polish, documentation, or bounded hardening.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Severity</th><th>Definition</th><th style="width:5rem" class="num">Count</th><th>Finding IDs</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill critical">Critical</span></td><td>Defeats a core product promise or silently corrupts governance data; blocks production use.</td><td class="num">5</td><td><span class="f-id">S-01 · S-02 · S-03 · S-04 · A-01</span></td></tr>
+        <tr><td><span class="pill high">High</span></td><td>Production-blocking for real users: broken security posture, wrong money figures, unreachable workflows, unbuildable deploys.</td><td class="num">22</td><td><span class="f-id">S-05…S-17 · A-02 · A-03 · U-01…U-07</span></td></tr>
+        <tr><td><span class="pill medium">Medium</span></td><td>Degrades trust, safety, or development velocity; workarounds exist but will not scale.</td><td class="num">22</td><td><span class="f-id">S-18…S-26 · A-04…A-07 · U-08…U-16</span></td></tr>
+        <tr><td><span class="pill low">Low</span></td><td>Polish, discoverability, documentation, bounded hardening. Individually cheap; collectively the difference between prototype and product.</td><td class="num">14</td><td><span class="f-id">S-27…S-30 · A-08…A-10 · U-17…U-23</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="sec-head"><span class="sec-num">SECTION 06</span><h2>Impact Analysis</h2></div>
+  <p class="lede">The 63 findings are not evenly distributed. Five systemic risks each trace back to multiple findings; fixing at the systemic level is where one unit of effort removes the most risk.</p>
+
+  <h3>1. Governance integrity is currently performative</h3>
+  <p>The product's pitch is spend governance with a full audit trail. But approvals race without transactions (S-01), audit writes fail open (S-05), the audit log is only soft-immutable (S-27), and findings duplicate on re-scan (S-09). A finance reviewer testing the audit story would hit one of these within an hour. <strong>Cluster: S-01, S-02, S-05, S-09, S-27, S-28.</strong></p>
+
+  <h3>2. The product cannot deliver its value end-to-end</h3>
+  <p>Data flows in cleanly — and stops. No recommendations UI, no approval UI, no negotiation UI (U-01), built on top of an AI layer that does not exist (A-01). The demo story collapses at exactly the moment it should get impressive. <strong>Cluster: A-01, U-01, U-10, U-15, U-20.</strong></p>
+
+  <h3>3. The numbers are not trustworthy</h3>
+  <p>Mixed currencies summed raw, unverified savings presented as verified (S-12), estimate confidence asserted from constants (A-04), and silent CSV row loss (S-08/U-07) feeding partial data into rule evaluation. Every money figure in the product has at least one known failure mode. <strong>Cluster: S-08, S-12, A-04, U-07, U-13.</strong></p>
+
+  <h3>4. Neither backend is deployable today</h3>
+  <p>The Go service has no auth (S-03) and stub handlers (S-13); the TS app cannot build outside its scaffold (S-25); compose references a Dockerfile that is missing (S-16); there is no CI to catch any of this (S-15). "Ship it" currently has no literal meaning. <strong>Cluster: S-03, S-13, S-15, S-16, S-25.</strong></p>
+
+  <h3>5. Quality signals lie</h3>
+  <p>Three test files assert locally re-declared copies of production code (S-17), so green runs certify nothing about those paths, and no router-level coverage exists at all (S-26). Decisions made on this suite's results — including decisions made during this audit's own verification — carry false confidence. <strong>Cluster: S-17, S-26, S-15.</strong></p>
+
+  <div class="verdict">
+    <p><strong>Compounding effect.</strong> These clusters reinforce each other: a duplicated finding (S-09) inflates a wrong-currency dashboard total (S-12), which a user cannot act on anyway (U-01), which no test would catch (S-17/S-26), deployed by a pipeline that does not exist (S-15). This is why the recommendations below front-load integrity and verification before feature build-out.</p>
+  </div>
+</section>
+
+<section id="s7">
+  <div class="sec-head"><span class="sec-num">SECTION 07</span><h2>Prioritized Recommendations</h2></div>
+  <p class="lede">Four waves, ordered by dependency, not difficulty: integrity first (the governance story must be true before it is sold), then truth in numbers, then the AI and UI that complete the product, then the infrastructure that keeps it there.</p>
+
+  <div class="wave">
+    <h4>Wave 1 — Make the governance core trustworthy <span class="when">Weeks 1–2 · blocks everything</span></h4>
+    <ol>
+      <li>Wrap <code>approvals.decide</code> in a transaction with conditional-update guards (S-01).</li>
+      <li>Foreign keys + CHECK constraints migration across the Drizzle schema (S-02, S-28).</li>
+      <li>Make audit writes fail-closed on governance mutations; queue retries (S-05); enforce audit immutability at DB level (S-27).</li>
+      <li>Dedup findings via unique index + upsert (S-09).</li>
+      <li>Replace the djb2 "PII hash" with HMAC-SHA256 (S-06); validate inbound trace IDs (S-21).</li>
+      <li>Fix session cookie posture: <code>sameSite: "lax"</code>, trusted-proxy-only <code>x-forwarded-proto</code> (S-07).</li>
+    </ol>
+  </div>
+
+  <div class="wave">
+    <h4>Wave 2 — Make the numbers true, both stacks real <span class="when">Weeks 2–4</span></h4>
+    <ol>
+      <li>Currency-aware aggregation; verified-savings derived from verification events only (S-12).</li>
+      <li>Batch CSV ingest with per-row reject reporting (S-08); render the report client-side (U-07).</li>
+      <li>Go backend: implement auth middleware matching the OpenAPI spec, or quarantine it; delete the committed binary and rotate exposed credentials (S-03, S-04).</li>
+      <li>Repair or remove the self-referential tests; add router-level tests for tenancy + audit paths (S-17, S-26).</li>
+      <li>Stand up CI: typecheck, vitest, go test, lint on PR (S-15).</li>
+    </ol>
+  </div>
+
+  <div class="wave">
+    <h4>Wave 3 — Complete the product loop <span class="when">Weeks 4–8</span></h4>
+    <ol>
+      <li>Ship the decision UI: recommendation detail → approval queue → negotiation tracker (U-01); tRPC contracts already exist.</li>
+      <li>Wire the LLM SDK behind <code>aiRecommendationSchema</code> with deterministic-template fallback and output logging (A-01, A-10); add model-context field allowlist (A-05) and cost/latency budgets (A-03).</li>
+      <li>Build the feedback loop: accept/reject capture, recommendation provenance fields, golden eval set (A-02, A-07).</li>
+      <li>Version rule thresholds and stamp findings with rules-version (A-06); surface per-finding rationale in the UI (U-15).</li>
+      <li>A11y remediation pass: Radix dialogs, labels, landmarks, contrast, reduced motion (U-04, U-05, U-08, U-16, U-18, U-23).</li>
+    </ol>
+  </div>
+
+  <div class="wave">
+    <h4>Wave 4 — Platform hardening <span class="when">Weeks 8–12</span></h4>
+    <ol>
+      <li>Dockerfiles + compose repair for both services; deployment documentation (S-16).</li>
+      <li>Decouple the Vite build from the Manus scaffold behind an env flag (S-25).</li>
+      <li>Cursor pagination on all list procedures (S-11); rate limiting on auth/ingest (S-29).</li>
+      <li>Replace session-cookie-bound automation with a scoped service credential (S-18); explicit org-creation semantics (S-10).</li>
+      <li>i18n catalog for the FR/EN split; single money formatter; severity design tokens (U-06, U-12, U-13).</li>
+      <li>Decide the dual-implementation question: one canonical rules spec with shared fixtures, or archive one stack (S-14).</li>
+    </ol>
+  </div>
+</section>
+
+<section id="s8">
+  <div class="sec-head"><span class="sec-num">SECTION 08</span><h2>Quick Wins</h2></div>
+  <p class="lede">Each of these is under a day of work, independently shippable, and removes a visible defect or risk. None depends on the waves above.</p>
+  <div class="qw-grid">
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-01</span><span class="effort">~2 hours</span></div><p><strong>Remove the session-token copy from sessionStorage</strong> (U-03). Delete the write; the httpOnly cookie already works. Closes an XSS-to-session-theft path immediately.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-02</span><span class="effort">~1 hour</span></div><p><strong>Delete <code>spendpilot.exe</code> and add to ignore rules</strong> (S-04, first half). One removal; credential rotation is the paired follow-up that takes longer.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-03</span><span class="effort">~3 hours</span></div><p><strong>Branch query errors away from empty states</strong> (U-02). Add an error banner with retry to each data view; stops the product lying about having no data.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-04</span><span class="effort">~2 hours</span></div><p><strong>Point the fake tests at real code or delete them</strong> (S-17). <code>negotiationState.test.ts</code> and <code>tenant.test.ts</code> import the real modules and assert against those. Restores meaning to a green suite.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-05</span><span class="effort">~2 hours</span></div><p><strong>Currency allowlist + price ceiling on subscription create</strong> (S-20). ISO-4217 zod enum and a max on <code>unitPriceMinor</code> — closes the worst invalid-money path before the FX work.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-06</span><span class="effort">~4 hours</span></div><p><strong>Pin wouter exactly; remove junk devDeps</strong> (S-23). Eliminates a latent patch-break on the next install.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-07</span><span class="effort">~3 hours</span></div><p><strong>Ship <code>.env.example</code> + startup env checklist</strong> (S-30). Names every required variable and fails fast at boot instead of at first use.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-08</span><span class="effort">~4 hours</span></div><p><strong>Skip link + landmarks + focus-visible rings</strong> (U-23, U-18). Shell-level a11y basics with outsized return for screen-reader and keyboard users.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-09</span><span class="effort">~2 hours</span></div><p><strong>Demo-seed idempotency marker</strong> (S-19). One boolean check before seeding stops the dataset stacking on repeat clicks.</p></div>
+    <div class="qw"><div class="qw-head"><span class="qw-id">QW-10</span><span class="effort">~3 hours</span></div><p><strong>Empty-state CTAs on the fresh dashboard</strong> (U-10, U-20). Import-CSV primary action and load-demo-data secondary, state-aware copy. First-session value with no backend work.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Method &amp; confidence.</strong> All findings were verified against source at audit time: TypeScript app (server routers, domain modules, Drizzle schema, client SPA, build config), the spendpilot Go backend, and both test suites. Severity reflects blast radius and recoverability. Items marked as platform scaffold (<code>server/_core/</code>) were audited where they intersect product security (cookies, OAuth callback, auth context) but treated as infrastructure otherwise.</p>
+  <p>Spendwise AI platform diagnostic · prepared 16 August 2026 · 63 findings across three disciplines.</p>
+</footer>
+
+</div>

@@ -1,0 +1,21 @@
+# Compiled binaries — never commit executables (audit S-04).
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+spendpilot.exe
+spendpilot-api
+spendpilot-migrate
+
+# Build output directory (Makefile `build` target).
+bin/
+
+# Test/coverage artifacts.
+coverage.out
+coverage.html
+*.test
+
+# Local environment files that may contain secrets.
+.env
+.env.local

@@ -1,0 +1,54 @@
+{
+  "name": "unused-escalation",
+  "description": "Unused subscriptions (active_users=0, usage_events=0); severity escalates to high at annualized cost >= 500000 minor units",
+  "rule_version": "1.0.0",
+  "now": "2026-08-15T00:00:00Z",
+  "input": [
+    {
+      "id": "6f9a1c02-0001-4000-8000-000000000001",
+      "application_name": "CloudDesk",
+      "normalized_vendor_name": "cloud desk",
+      "seats_purchased": 10,
+      "unit_price_minor": 2000,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 0,
+      "usage_events": 0,
+      "auto_renewal": false
+    },
+    {
+      "id": "6f9a1c02-0001-4000-8000-000000000002",
+      "application_name": "DataLake Pro",
+      "normalized_vendor_name": "data lake",
+      "seats_purchased": 50,
+      "unit_price_minor": 10000,
+      "billing_cadence": "quarterly",
+      "currency": "EUR",
+      "active_users": 0,
+      "usage_events": 0,
+      "auto_renewal": false
+    }
+  ],
+  "expected": [
+    {
+      "subscription_id": "6f9a1c02-0001-4000-8000-000000000001",
+      "type": "unused",
+      "severity": "medium",
+      "annual_savings_minor": 240000,
+      "currency": "EUR",
+      "confidence": 0.95,
+      "evidence": { "active_users": 0, "usage_events": 0, "lookback_days": 30 },
+      "calculation_inputs": { "annual_cost_minor": 240000, "cadence": "monthly" }
+    },
+    {
+      "subscription_id": "6f9a1c02-0001-4000-8000-000000000002",
+      "type": "unused",
+      "severity": "high",
+      "annual_savings_minor": 2000000,
+      "currency": "EUR",
+      "confidence": 0.95,
+      "evidence": { "active_users": 0, "usage_events": 0, "lookback_days": 30 },
+      "calculation_inputs": { "annual_cost_minor": 2000000, "cadence": "quarterly" }
+    }
+  ]
+}

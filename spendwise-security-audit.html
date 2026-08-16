@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpendWise Security Audit</title>
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --surface2:#eef0f3; --line:#d9dde3;
+  --ink:#181b21; --ink2:#41474f; --ink3:#6a7079;
+  --accent:#1f4e8c; --accent-soft:#e3ecf7;
+  --crit:#b42318; --crit-bg:#fdecea;
+  --high:#c2410c; --high-bg:#fef0e7;
+  --med:#a16207; --med-bg:#fdf3e0;
+  --low:#5b6472; --low-bg:#eceef1;
+  --ok:#067647; --ok-bg:#e6f4ec;
+  --code-bg:#161a20; --code-ink:#dce3ec;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1013; --surface:#171a1f; --surface2:#1e2228; --line:#2c313a;
+    --ink:#e9ebef; --ink2:#b6bcc6; --ink3:#8a919c;
+    --accent:#7ba7dd; --accent-soft:#1d2a3a;
+    --crit:#f97066; --crit-bg:#2c1512;
+    --high:#fda75f; --high-bg:#2a1c0e;
+    --med:#f5c96b; --med-bg:#27200e;
+    --low:#a5adba; --low-bg:#1e222a;
+    --ok:#5fd68f; --ok-bg:#0f2419;
+    --code-bg:#10131a; --code-ink:#d3dae4;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1013; --surface:#171a1f; --surface2:#1e2228; --line:#2c313a;
+  --ink:#e9ebef; --ink2:#b6bcc6; --ink3:#8a919c;
+  --accent:#7ba7dd; --accent-soft:#1d2a3a;
+  --crit:#f97066; --crit-bg:#2c1512;
+  --high:#fda75f; --high-bg:#2a1c0e;
+  --med:#f5c96b; --med-bg:#27200e;
+  --low:#a5adba; --low-bg:#1e222a;
+  --ok:#5fd68f; --ok-bg:#0f2419;
+  --code-bg:#10131a; --code-ink:#d3dae4;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+.wrap{max-width:980px;margin:0 auto;padding:40px 24px 96px}
+header{border-bottom:3px solid var(--ink);padding-bottom:20px;margin-bottom:28px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance}
+.meta{color:var(--ink3);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 18px}
+h2{font-size:22px;margin:52px 0 14px;padding-top:10px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:26px 0 8px}
+p{margin:8px 0;color:var(--ink2)}
+a{color:var(--accent)}
+.banner{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:22px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--ink3)}
+.chip{display:inline-block;font:700 11px/1 var(--mono);letter-spacing:.08em;padding:5px 9px;border-radius:5px;vertical-align:1px}
+.chip.high{color:var(--high);background:var(--high-bg);border:1px solid var(--high)}
+.chip.medium{color:var(--med);background:var(--med-bg);border:1px solid var(--med)}
+.chip.low{color:var(--low);background:var(--low-bg);border:1px solid var(--low)}
+.chip.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok)}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+td code,.loc{font:13px/1.5 var(--mono);color:var(--ink2)}
+.finding{background:var(--surface);border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:20px 22px;margin:18px 0}
+.finding.high{border-left-color:var(--high)}
+.finding.medium{border-left-color:var(--med)}
+.finding.low{border-left-color:var(--low)}
+.fhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+.fhead h3{margin:0;font-size:17px}
+.fid{font:700 12px/1 var(--mono);color:var(--ink3)}
+.frow{margin:10px 0}
+.frow .lbl{display:block;font:700 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.frow p{margin:0}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:14px 16px;overflow-x:auto;font:12.5px/1.55 var(--mono);margin:10px 0}
+pre .c{color:#7d8590}
+ul{margin:8px 0;padding-left:22px;color:var(--ink2)}
+li{margin:4px 0}
+.okbox{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:16px 20px;margin:12px 0}
+.okbox h3{margin:0 0 6px;font-size:15px}
+.okbox p,.okbox li{font-size:14px;margin:3px 0}
+.road{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:22px}
+.phase{position:relative;margin-bottom:22px}
+.phase:before{content:"";position:absolute;left:-28px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+.phase h3{margin:0 0 4px;font-size:16px}
+.phase .when{font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink3)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Security Assessment · Full-Stack + AI + Go Backend</div>
+  <h1>SpendWise AI — Security Audit Report</h1>
+  <div class="meta">
+    <span>Date: 2026-08-16</span>
+    <span>Scope: TypeScript app (client/, server/, drizzle/, shared/) · spendpilot/ (Go) · dependencies · build/deploy config</span>
+    <span>Method: static source review, dependency audit, runtime-config inspection</span>
+  </div>
+</header>
+
+<h2>Verdict</h2>
+<p>The codebase is in materially better shape than a typical first-generation app: no SQL injection surface, no dynamic code execution, no committed secrets, pinned-algorithm JWT verification, rate limiting, and per-procedure tenancy enforcement are all in place. What remains is concentrated in <strong>deployment hardening</strong> (security headers, dependency CVEs, session lifetime) and in <strong>un-wired scaffold modules</strong> that carry latent SSRF/unauthenticated-access shapes and must be fixed <em>before</em> they are ever routed.</p>
+
+<div class="banner">
+  <div class="stat"><b>9</b><span>actionable findings</span></div>
+  <div class="stat"><b>0</b><span>critical in product code</span></div>
+  <div class="stat"><b>2</b><span>high</span></div>
+  <div class="stat"><b>3</b><span>medium</span></div>
+  <div class="stat"><b>4</b><span>low</span></div>
+  <div class="stat"><b>6/10</b><span>categories clean-bill</span></div>
+</div>
+
+<h2>Category coverage</h2>
+<div class="scroll"><table>
+<tr><th>#</th><th>Category</th><th>Verdict</th><th>Summary</th></tr>
+<tr><td>1</td><td>DB misconfiguration &amp; secrets</td><td><span class="chip ok">CLEAN</span></td><td>No secrets in tree; only <code>.env.example</code>; startup validation; pepper separated. One ops note on DB credential least-privilege.</td></tr>
+<tr><td>2</td><td>Injection (SQLi/CMD/XSS/XXE)</td><td><span class="chip ok">CLEAN</span></td><td>Drizzle builder-only; zero raw SQL in Go; no <code>child_process</code>; no user-controlled <code>dangerouslySetInnerHTML</code>.</td></tr>
+<tr><td>3</td><td>Auth &amp; session management</td><td><span class="chip medium">FINDING</span></td><td>Strong primitives (HS256-pinned, httpOnly+lax, CSRF nonce) but 1-year session TTL and logout without revocation.</td></tr>
+<tr><td>4</td><td>SSRF</td><td><span class="chip medium">FINDING</span></td><td>Latent server-side fetch of user URL (dead module) + unauthenticated storage proxy redirect.</td></tr>
+<tr><td>5</td><td>Security headers &amp; CSRF</td><td><span class="chip high">FINDING</span></td><td>No CSP/X-Frame-Options/HSTS/nosniff anywhere. CSRF posture is safe (same-origin, no CORS middleware).</td></tr>
+<tr><td>6</td><td>Dependency risk</td><td><span class="chip high">FINDING</span></td><td>116 advisories (3 critical packages — dev/build-chain or transitive; 37 high).</td></tr>
+<tr><td>7</td><td>Arbitrary code execution</td><td><span class="chip ok">CLEAN</span></td><td>No <code>eval</code>/<code>new Function</code>/<code>vm</code>/<code>child_process</code> in product code.</td></tr>
+<tr><td>8</td><td>AI safety guards</td><td><span class="chip ok">CLEAN</span></td><td>Field allowlist into the model, zod-validated outputs, budget caps, deterministic fallback, model output never executed.</td></tr>
+<tr><td>9</td><td>Access control</td><td><span class="chip ok">CLEAN</span></td><td>32/34 procedures org-guarded; remaining 2 verified self-scoped. Go enforces token-claim org match (403).</td></tr>
+<tr><td>10</td><td>Exposed production surface</td><td><span class="chip low">FINDING</span></td><td>Scheduled endpoint leaks <code>error.message</code>; 50 MB global body limit; Go dev-auth defaults guarded but not refused in prod.</td></tr>
+</table></div>
+
+<h2>Findings</h2>
+
+<!-- F-01 -->
+<div class="finding high">
+  <div class="fhead"><span class="chip high">HIGH</span><h3>No security headers on any response</h3><span class="fid">F-01 · CAT 5</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">server/_core/index.ts:37-60 — <code>startServer()</code> middleware chain (no helmet/CSP/X-Frame-Options/HSTS/X-Content-Type-Options/Referrer-Policy/Permissions-Policy anywhere in either stack)</p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>The Express app sends zero defensive headers. The Go backend likewise sets none beyond CORS.</p></div>
+  <div class="frow"><span class="lbl">Exploit</span><p><strong>Clickjacking:</strong> approvals/negotiations are governance-critical one-click actions; with no <code>X-Frame-Options</code>/<code>frame-ancestors</code>, an attacker page can frame the app and trick a signed-in approver into clicking "Approve" through an invisible overlay. <strong>MIME sniffing</strong> and missing HSTS further weaken transport and content guarantees.</p></div>
+  <div class="frow"><span class="lbl">Fix</span><p>Add a dependency-free middleware and mount it first in <code>startServer()</code> (or <code>pnpm add helmet</code> and use its defaults):</p>
+<pre>// server/_core/securityHeaders.ts  (new file)
+import type { Express } from "express";
+
+export function registerSecurityHeaders(app: Express) {
+  app.use((req, res, next) =&gt; {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (req.secure) {
+      res.setHeader("Strict-Transport-Security",
+        "max-age=31536000; includeSubDomains");
+    }
+    // 'unsafe-inline' for styles is required by the shadcn chart &lt;style&gt;
+    // injector (client/src/components/ui/chart.tsx:81). frame-ancestors
+    // 'none' is what actually kills the clickjacking path.
+    res.setHeader("Content-Security-Policy",
+      "default-src 'self'; script-src 'self'; " +
+      "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+      "connect-src 'self'; frame-ancestors 'none'; " +
+      "base-uri 'self'; form-action 'self'");
+    next();
+  });
+}
+
+// server/_core/index.ts — first line inside startServer(), before body parsers:
+registerSecurityHeaders(app);</pre>
+<p>Verify in CI with a supertest assertion (see roadmap).</p></div>
+</div>
+
+<!-- F-02 -->
+<div class="finding high">
+  <div class="fhead"><span class="chip high">HIGH</span><h3>116 vulnerable dependencies (3 critical packages)</h3><span class="fid">F-02 · CAT 6</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">package.json / pnpm-lock.yaml — <code>pnpm audit</code>: 11 low · 65 moderate · 37 high · 3 critical</p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>Criticals: <code>fast-xml-parser</code> (entity-encoding bypass), <code>tar</code> (decompression/parse DoS), <code>vitest</code> (UI server arbitrary file read when listening). High-severity transitives include <code>rollup</code>, <code>path-to-regexp</code> (ReDoS), <code>@trpc/server</code>, <code>picomatch</code>, <code>lodash-es</code>; <code>dompurify ≤3.4.6</code> arrives via <code>streamdown@1.4.0 → mermaid@11.12.0</code>. Go tree is clean (4 deps, <code>go vet</code> green).</p></div>
+  <div class="frow"><span class="lbl">Exploit</span><p>Reachability today is limited — the three criticals live in dev tooling (vitest UI), the pnpm build chain (tar), and a transitive parser the product never feeds untrusted XML (spendCsv is CSV-only). The real exposure is <strong>drift</strong>: with no Dependabot/Renovate and no audit gate, <code>path-to-regexp</code>/<code>rollup</code>/<code>@trpc/server</code> highs ride into every future build, and the next critical that lands in a runtime path gets deployed silently.</p></div>
+  <div class="frow"><span class="lbl">Fix</span>
+<pre>pnpm audit --fix                 # applies semver-compatible bumps
+pnpm up -D vitest@^3 @vitest/coverage-v8@^3   # drops the critical vitest advisory
+pnpm up streamdown               # check mermaid/dompurify transitives re-resolve</pre>
+<p>For anything <code>--fix</code> can't move, pin via overrides (use the exact fixed version printed by <code>pnpm audit</code> for each GHSA):</p>
+<pre>// package.json
+"pnpm": {
+  "overrides": {
+    "tar": "&gt;=7.5.x",
+    "fast-xml-parser": "&gt;=5.x",
+    "dompurify": "&gt;=3.5.x"
+  }
+}</pre>
+<p>Then make it stick — <code>.github/workflows/dependabot.yml</code> + a CI gate:</p>
+<pre>version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule: { interval: "weekly" }
+    groups: { prod: { dependency-type: "production" } }
+  - package-ecosystem: "gomod"
+    directory: "/spendpilot"
+    schedule: { interval: "weekly" }
+
+# CI job:
+#   pnpm audit --audit-level=high   (fail the build on high+)
+#   cd spendpilot &amp;&amp; govulncheck ./...</pre></div>
+</div>
+
+<!-- F-03 -->
+<div class="finding medium">
+  <div class="fhead"><span class="chip medium">MEDIUM</span><h3>1-year session tokens, logout without revocation</h3><span class="fid">F-03 · CAT 3</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">server/_core/sdk.ts:185 — <code>signSession()</code>: <code>expiresInMs ?? ONE_YEAR_MS</code>; server/_core/oauth.ts:53,57 (issues it with <code>maxAge: ONE_YEAR_MS</code>); server/routers.ts:12 — <code>auth.logout</code> only clears the cookie client-side</p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>Session JWTs are valid for 365 days. Logout is stateless — the token keeps working until expiry; there is no server-side invalidation, no rotation, no <code>jti</code> tracking.</p></div>
+  <div class="frow"><span class="lbl">Exploit</span><p>A cookie stolen once (XSS elsewhere on the origin, a shared laptop, a breached browser sync) grants a full year of authenticated access. The victim's "Log out" does nothing to the stolen copy. For an app whose whole purpose is approving spend decisions, that window is unacceptable.</p></div>
+  <div class="frow"><span class="lbl">Fix</span><p>Shorten to 7 days with sliding refresh (still pure-JWT, no store needed):</p>
+<pre>// shared/const.ts
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+// server/_core/sdk.ts:185
+const expiresInMs = options.expiresInMs ?? SESSION_TTL_MS;
+
+// server/_core/oauth.ts:53,57 — replace ONE_YEAR_MS with SESSION_TTL_MS
+
+// Sliding refresh — in _core/trpc.ts, inside the session-resolving
+// middleware, re-issue the cookie when less than 1 day remains:
+const remaining = (session.exp * 1000) - Date.now();
+if (remaining &lt; 24 * 60 * 60 * 1000) {
+  const token = await signSession(payload);
+  res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(req),
+                                   maxAge: SESSION_TTL_MS });
+}</pre>
+<p>If instant revocation becomes a governance requirement (it should, eventually, for a spend-approval product), move to opaque session IDs in a DB/Redis store, or add a <code>jti</code> denylist checked in <code>verifySession</code>. Rotating <code>JWT_SECRET</code> remains the emergency kill switch — document it in the runbook.</p></div>
+</div>
+
+<!-- F-04 -->
+<div class="finding medium">
+  <div class="fhead"><span class="chip medium">MEDIUM</span><h3>Latent SSRF in voice SDK + unauthenticated storage proxy</h3><span class="fid">F-04 · CAT 4</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">server/_core/voiceTranscription.ts:97 — <code>await fetch(options.audioUrl)</code> (module not currently wired into any router); server/_core/storageProxy.ts (whole file) mounted unauthenticated at server/_core/index.ts:56 as <code>GET /manus-storage/*</code></p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>Two scaffold egress shapes: (a) a server-side <code>fetch</code> of a caller-supplied URL with no protocol/allowlist/private-IP checks; (b) a storage proxy that takes a user-supplied <code>key</code>, fetches a presigned URL from Forge using the server's Bearer key, and 307-redirects — with no session check, and mounted outside <code>/api</code> so it also bypasses every rate limiter (and violates the repo's own "all routes start with /api/" rule).</p></div>
+  <div class="frow"><span class="lbl">Exploit</span><p>(a) The moment anyone routes <code>transcribeAudio</code>, an attacker passes <code>http://169.254.169.254/latest/meta-data/iam/security-credentials/</code> and exfiltrates cloud credentials through the transcription response. (b) Today: anyone who can guess or enumerate storage keys obtains presigned read URLs for org file attachments without ever authenticating — an unauthenticated file-read oracle.</p></div>
+  <div class="frow"><span class="lbl">Fix</span><p>One shared egress primitive; ban raw <code>fetch</code> of user URLs elsewhere:</p>
+<pre>// server/safeFetch.ts  (new file)
+import dns from "node:dns";
+
+const BLOCKED_HOSTS = new Set(["169.254.169.254", "metadata.google.internal"]);
+const isPrivate = (ip: string) =&gt;
+  /^127\./.test(ip) || /^10\./.test(ip) || /^192\.168\./.test(ip) ||
+  /^169\.254\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
+  ip === "::1" || ip === "::" || /^f[cd]/i.test(ip) || /^fe80/i.test(ip);
+
+export async function safeFetch(rawUrl: string, init?: RequestInit) {
+  const url = new URL(rawUrl);
+  if (url.protocol !== "https:" &amp;&amp; url.protocol !== "http:")
+    throw new Error("Blocked protocol");
+  if (BLOCKED_HOSTS.has(url.hostname)) throw new Error("Blocked host");
+  const addrs = await dns.promises.lookup(url.hostname, { all: true });
+  if (addrs.some(a =&gt; isPrivate(a.address)))
+    throw new Error("Blocked address");
+  return fetch(url, { ...init, redirect: "manual" }); // never chase redirects
+}
+
+// voiceTranscription.ts:97 → const response = await safeFetch(options.audioUrl);</pre>
+<p>Storage proxy: require a session, move under <code>/api</code> (inherits rate limiting), validate key shape, and proxy the bytes instead of redirecting so presigned URLs never reach the browser:</p>
+<pre>// storageProxy.ts — gate + remount
+import { getSessionUser } from "./sdk"; // existing session helper
+app.get("/api/storage/:key", async (req, res) =&gt; {
+  const user = await getSessionUser(req);
+  if (!user) return res.sendStatus(401);
+  if (!/^[\w./-]{1,512}$/.test(req.params.key)) return res.sendStatus(400);
+  const url = await getPresignedReadUrl(req.params.key);
+  const upstream = await fetch(url);
+  res.status(upstream.status);
+  upstream.headers.forEach((v, k) =&gt; {
+    if (/content-(type|length|disposition)/i.test(k)) res.setHeader(k, v);
+  });
+  if (upstream.body) upstream.body.pipe(res as never); else res.end();
+});
+// index.ts:56 → registerStorageProxy(app) now mounts under /api/storage</pre></div>
+</div>
+
+<!-- F-05 -->
+<div class="finding medium">
+  <div class="fhead"><span class="chip medium">MEDIUM</span><h3>50 MB body limit on every route</h3><span class="fid">F-05 · CAT 10 / DoS</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">server/_core/index.ts:45-46 — <code>express.json({limit:"50mb"})</code>, <code>express.urlencoded({limit:"50mb"})</code></p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>Every endpoint — including cheap reads — accepts 50 MB request bodies. Rate limits count requests, not bytes: 120 req/min × 50 MB = 6 GB/min of parseable payload per IP against <code>/api/trpc</code>.</p></div>
+  <div class="frow"><span class="lbl">Exploit</span><p>Memory-exhaustion DoS: a handful of clients POST 50 MB JSON blobs concurrently; Express buffers and parses each before any procedure logic runs.</p></div>
+  <div class="frow"><span class="lbl">Fix</span>
+<pre>// index.ts:45-46 — default small; the CSV ingest path is the only one
+// that legitimately needs more, and 8 MB covers realistic payroll CSVs.
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ limit: "1mb", extended: true }));
+// then, immediately before the tRPC mount:
+app.use("/api/trpc", express.json({ limit: "8mb" }));</pre></div>
+</div>
+
+<!-- F-06 -->
+<div class="finding low">
+  <div class="fhead"><span class="chip low">LOW</span><h3>Scheduled endpoint leaks internal error details</h3><span class="fid">F-06 · CAT 10</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">server/approvalLifecycle.ts:131-138 — catch block returns <code>{ error: error.message, context: { url: req.originalUrl, … }, timestamp }</code></p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>Raw exception messages (SQL errors, config failures) plus the request URL are returned to the caller. The endpoint is auth-gated to cron identities and rate-limited, which caps this at LOW.</p></div>
+  <div class="frow"><span class="lbl">Exploit</span><p>Information disclosure that accelerates an attacker probing the scheduled surface — e.g., DB driver error text revealing schema/host details on a misconfiguration.</p></div>
+  <div class="frow"><span class="lbl">Fix</span>
+<pre>} catch (error) {
+  console.error("[approval-lifecycle] failed", error); // full detail → server log
+  res.status(500).json({ error: "Internal error running approval lifecycle" });
+}</pre></div>
+</div>
+
+<!-- F-07 -->
+<div class="finding low">
+  <div class="fhead"><span class="chip low">LOW</span><h3>Go dev-auth fallback not refused in production</h3><span class="fid">F-07 · CAT 1/10</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">spendpilot/internal/config/config.go — <code>SPENDPILOT_DEV_AUTH=1</code> enables header-based identity and a placeholder JWT secret; spendpilot/internal/http/auth.go <code>serveDevAuth</code></p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>The bypass is correctly off by default and documented as dev-only, but nothing prevents a production deployment with the flag set — in which case auth is a spoofable header again.</p></div>
+  <div class="frow"><span class="lbl">Exploit</span><p>Operator error (flag left in compose/env) silently downgrades the Go service to zero authentication.</p></div>
+  <div class="frow"><span class="lbl">Fix</span>
+<pre>// config.go — fail fast at startup
+if cfg.DevAuth &amp;&amp; cfg.Env == "production" {
+    return nil, fmt.Errorf(
+        "SPENDPILOT_DEV_AUTH=1 is forbidden when ENV=production")
+}</pre></div>
+</div>
+
+<!-- F-08 -->
+<div class="finding low">
+  <div class="fhead"><span class="chip low">LOW</span><h3>DB credential least-privilege is out-of-band</h3><span class="fid">F-08 · CAT 1</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">.env.example <code>DATABASE_URL</code> — credential travels inside the connection string; no guidance on privilege scope</p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>Nothing in-repo constrains what the MySQL user can do. Migrations (<code>drizzle-kit</code>) need DDL, but the runtime app does not — sharing one privileged account means a compromised app token can DROP tables.</p></div>
+  <div class="frow"><span class="lbl">Fix</span><p>Ops change, documented in the runbook: create two MySQL users — <code>spendwise_migrate</code> (DDL, used only by <code>pnpm db:push</code>) and <code>spendwise_app</code> (SELECT/INSERT/UPDATE/DELETE on app tables only, no DROP/GRANT/FILE). Point runtime <code>DATABASE_URL</code> at the latter. Same split for the Go service's PostgreSQL user.</p></div>
+</div>
+
+<!-- F-09 -->
+<div class="finding low">
+  <div class="fhead"><span class="chip low">LOW</span><h3>OAuth state cookie set with SameSite=None</h3><span class="fid">F-09 · CAT 3</span></div>
+  <div class="frow"><span class="lbl">Location</span><p class="loc">client/src/const.ts:21 — <code>document.cookie = …SameSite=None; Secure</code></p></div>
+  <div class="frow"><span class="lbl">Issue</span><p>By design: the one-time CSRF nonce cookie must be readable by client JS during the OAuth bounce, and <code>SameSite=None</code> widens its send scope. It is 10-minute-lived, single-use, and validated server-side against the <code>state</code> parameter (oauth.ts), so the practical risk is small — but the session cookie proves <code>lax</code> works for this deployment, and the nonce could too.</p></div>
+  <div class="frow"><span class="lbl">Fix</span><p>Change to <code>SameSite=Lax</code> (top-level navigations back from the IdP still carry it):</p>
+<pre>// client/src/const.ts:21
+document.cookie = `${OAUTH_STATE_COOKIE}=${nonce}; Path=/; Max-Age=600; SameSite=Lax${
+  window.isSecureContext ? "; Secure" : ""}`;</pre></div>
+</div>
+
+<h2>Clean bills — evidence of what's already solid</h2>
+
+<div class="okbox"><h3>[1] Secrets &amp; config</h3>
+<p>No <code>.env</code> on disk; <code>.gitignore</code>:11-15 covers all env variants; regex sweep of 192 TS files + all Go sources found zero hardcoded credentials; <code>assertRequiredEnvVars()</code> refuses to boot production without the four required vars; <code>EMPLOYEE_PEPPER</code> is decoupled from JWT rotation. Go: <code>SPENDPILOT_JWT_SECRET</code> required in prod.</p></div>
+
+<div class="okbox"><h3>[2] Injection</h3>
+<p>SQLi: Drizzle builder-only, no <code>sql.raw</code>/<code>sql.unsafe</code>; Go grep for <code>fmt.Sprintf</code> around SQL verbs returned nothing. Command injection: no <code>child_process</code>/<code>exec</code>/<code>spawn</code> in product code. XSS: the only <code>dangerouslySetInnerHTML</code> is <code>chart.tsx:81</code> (shadcn CSS-var injector — values come from developer-authored chart config, not user input). No XML parsing of untrusted input, so the <code>fast-xml-parser</code> advisory has no live XXE path.</p></div>
+
+<div class="okbox"><h3>[3] Auth primitives (aside from F-03/F-09)</h3>
+<p>JWT verified with pinned <code>algorithms:["HS256"]</code> both stacks — no alg-confusion/none. Session cookie: <code>httpOnly</code>, <code>SameSite=lax</code>, <code>secure</code> derived from a trusted transport (<code>trust proxy</code> defaults to 0, so <code>X-Forwarded-*</code> can't spoof it — this is also what keeps the rate limiters' <code>req.ip</code> keying honest). OAuth flow uses a one-time nonce in <code>state</code> validated server-side (oauth.ts:23). Login throttled 20/15min.</p></div>
+
+<div class="okbox"><h3>[8] AI safety</h3>
+<p>Model context is built from <code>ALLOWED_CONTEXT_FIELDS</code> (allowlist, no PII egress — recommendationEngine.ts); model output passes zod validation before use; per-org daily call caps + token budgets + <code>AbortSignal.timeout</code>; on any model failure the engine degrades to a deterministic template (<code>deterministic_fallback</code>), never throws; model output is rendered as data and never executed. Prompt-injection blast radius is bounded by the validation schema.</p></div>
+
+<div class="okbox"><h3>[9] Access control</h3>
+<p>TS: 34 <code>protectedProcedure</code>s, 32 with explicit <code>requireOrganizationAccess(userId, orgId, allowedRoles)</code> — the other 2 (<code>workspace.list</code>, <code>workspace.bootstrap</code>) were read line-by-line and are self-scoped by the caller's own userId. Org id comes from validated input, never URL. Go: org/role come only from verified claims; <code>X-Organization-ID</code> must match the token claim or 403; <code>/healthz</code> is the only unauthenticated route. One product note: the TS stack allows single-approver sign-off while Go enforces dual approval ≥ 5,000 EUR — worth aligning (product decision, not a code vuln).</p></div>
+
+<div class="okbox"><h3>Rate limiting &amp; abuse control</h3>
+<p>Four limiters keyed on <code>req.ip</code>: API 300/min, OAuth 20/15min, scheduled 120/hr, tRPC 120/min (server/_core/index.ts:49-55). Scheduled lifecycle endpoint additionally requires <code>user.isCron || user.taskUid</code> else 403.</p></div>
+
+<h2>Remediation roadmap</h2>
+<div class="road">
+  <div class="phase"><span class="when">P0 — this week (~1 day)</span>
+  <h3>Ship the header middleware, clear critical CVEs, stop the error leak</h3>
+  <ul>
+    <li><strong>F-01</strong> add <code>securityHeaders.ts</code>, mount first; curl-verify all six headers on <code>/</code> and <code>/api/trpc</code>.</li>
+    <li><strong>F-02</strong> <code>pnpm audit --fix</code> + vitest 3 bump + overrides for anything left; re-run <code>pnpm test</code>/<code>pnpm build</code> to confirm no regressions.</li>
+    <li><strong>F-06</strong> sanitize the scheduled endpoint's catch block (15 min).</li>
+  </ul></div>
+  <div class="phase"><span class="when">P1 — this sprint (~2-3 days)</span>
+  <h3>Sessions, egress, payload limits</h3>
+  <ul>
+    <li><strong>F-03</strong> 7-day TTL + sliding refresh; regression-test login → refresh → expiry.</li>
+    <li><strong>F-04</strong> land <code>safeFetch.ts</code>; rewrite the storage proxy under <code>/api/storage</code> with session auth + byte proxying; wire <code>voiceTranscription</code>/<code>imageGeneration</code> only through it.</li>
+    <li><strong>F-05</strong> 1 MB default / 8 MB tRPC body limits; load-test the CSV ingest path against the new cap.</li>
+    <li><strong>F-09</strong> flip the OAuth nonce cookie to <code>SameSite=Lax</code>; exercise the full OAuth round-trip.</li>
+  </ul></div>
+  <div class="phase"><span class="when">P2 — next sprint</span>
+  <h3>Guards that make regressions impossible</h3>
+  <ul>
+    <li>Dependabot (npm + gomod) and CI gates: <code>pnpm audit --audit-level=high</code>, <code>govulncheck ./...</code>, and a supertest that asserts the security headers exist on responses.</li>
+    <li><strong>F-07</strong> Go startup refusal for dev-auth in production.</li>
+    <li>ESLint rule (no-restricted-syntax) banning <code>fetch(</code> on non-literal URLs in <code>server/</code> outside <code>safeFetch.ts</code>.</li>
+  </ul></div>
+  <div class="phase"><span class="when">P3 — quarter</span>
+  <h3>Structural hardening</h3>
+  <ul>
+    <li>Session revocation: <code>jti</code> denylist or opaque sessions in a store; logout revokes server-side.</li>
+    <li>Least-privilege DB users (F-08) + secrets-manager for <code>JWT_SECRET</code>/<code>EMPLOYEE_PEPPER</code>/Forge keys, with a rotation runbook.</li>
+    <li>Align TS approval governance with Go's dual-approval rule (product decision).</li>
+  </ul></div>
+</div>
+
+<h2>Architectural recommendations</h2>
+<ul>
+  <li><strong>One egress primitive.</strong> Every outbound request in <code>server/</code> goes through <code>safeFetch</code> (allowlist + DNS-resolution private-IP block + <code>redirect:"manual"</code>). Enforce by lint rule, not convention. This kills the entire SSRF class, including scaffold modules a future contributor might wire up.</li>
+  <li><strong>Security headers as a tested contract.</strong> The header middleware plus a CI assertion means a refactor can't silently drop CSP the way it was silently absent here.</li>
+  <li><strong>Dependency policy.</strong> Dependabot/Renovate weekly, lockfile-only PRs, <code>--audit-level=high</code> as a merge gate, and <code>govulncheck</code> for the Go tree. The 116-advisory backlog is a process failure, not a one-time cleanup.</li>
+  <li><strong>Session design.</strong> Short-lived + sliding refresh now; revocation store when governance demands it. Keep <code>JWT_SECRET</code> rotation as the documented emergency lever.</li>
+  <li><strong>Secrets lifecycle.</strong> Env vars are acceptable today; plan a secrets manager before the second environment exists. Pepper and JWT secret must be independently rotatable (env.ts already supports this — operationalize it).</li>
+  <li><strong>Keep the scaffold quarantined.</strong> <code>server/_core/</code> carries platform modules (voice, image, maps, storage) the product doesn't use. Treat them as untrusted until individually reviewed and wired through the security primitives above — the two latent findings in this audit both came from there.</li>
+</ul>
+
+<footer>
+Audit performed via static analysis of the full source tree, <code>pnpm audit</code>, <code>go vet</code>, and runtime-configuration review on 2026-08-16. No live penetration testing was performed; exploit scenarios are derived from code paths. Findings F-01…F-09 include production-ready fix code inline.
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,430 @@
+openapi: "3.1.0"
+info:
+  title: SpendPilot API
+  version: "1.0.0"
+  description: |
+    AI-powered SaaS spend management REST API.
+    All monetary values use integer minor currency units (cents).
+
+    Authentication: every /v1/* route requires a Bearer JWT (HS256, verified
+    against SPENDPILOT_JWT_SECRET). Claims: { sub, orgId, role, exp }. The
+    organization ID and role are taken from the token claims, never from client
+    headers. If an X-Organization-ID header is present it must match the
+    orgId claim or the request is rejected with 403. /healthz is unauthenticated.
+
+    Implementation status: subscriptions, findings, dashboard, and audit
+    endpoints are backed by an in-memory store. The approvals and negotiations
+    endpoints return 501 Not Implemented (they require the PostgreSQL
+    persistence layer, which is not yet wired into the API server).
+  contact:
+    name: SpendPilot Engineering
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      tags: [System]
+      security: []
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  version:
+                    type: string
+                    example: "1.0.0"
+
+  /v1/dashboard:
+    get:
+      summary: Dashboard summary
+      operationId: getDashboard
+      tags: [Dashboard]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      responses:
+        "200":
+          description: Aggregated dashboard metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/subscriptions:
+    get:
+      summary: List subscriptions
+      operationId: listSubscriptions
+      tags: [Subscriptions]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      responses:
+        "200":
+          description: List of subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscriptions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Subscription"
+                  total:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Create subscription
+      operationId: createSubscription
+      tags: [Subscriptions]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubscriptionRequest"
+      responses:
+        "201":
+          description: Subscription created
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/findings:
+    get:
+      summary: List findings
+      operationId: listFindings
+      tags: [Findings]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      responses:
+        "200":
+          description: List of findings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  findings:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Finding"
+                  total:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/findings/evaluate:
+    post:
+      summary: Run deterministic rule evaluation
+      operationId: evaluateRules
+      tags: [Findings]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dry_run:
+                  type: boolean
+                  default: true
+      responses:
+        "200":
+          description: Evaluation results
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/approvals:
+    get:
+      summary: List approval requests (not implemented)
+      operationId: listApprovals
+      tags: [Approvals]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      responses:
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Create approval request (not implemented)
+      operationId: createApproval
+      tags: [Approvals]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApprovalRequest"
+      responses:
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/approvals/{id}/decide:
+    post:
+      summary: Record approval decision (not implemented)
+      operationId: decideApproval
+      tags: [Approvals]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected]
+                comments:
+                  type: string
+      responses:
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/negotiations:
+    get:
+      summary: List negotiation threads (not implemented)
+      operationId: listNegotiations
+      tags: [Negotiations]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      responses:
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/negotiations/{id}/advance:
+    post:
+      summary: Advance negotiation state (not implemented)
+      operationId: advanceNegotiation
+      tags: [Negotiations]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/audit:
+    get:
+      summary: List audit events
+      operationId: listAuditEvents
+      tags: [Audit]
+      parameters:
+        - $ref: "#/components/parameters/OrgHeader"
+      responses:
+        "200":
+          description: Immutable audit trail
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: HS256 JWT with claims { sub, orgId, role, exp }, verified against SPENDPILOT_JWT_SECRET
+
+  responses:
+    Unauthorized:
+      description: Missing, malformed, expired, or invalid Bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: X-Organization-ID header does not match the organization in the token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotImplemented:
+      description: Endpoint requires the PostgreSQL persistence layer, which is not yet wired into the API server
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  parameters:
+    OrgHeader:
+      name: X-Organization-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: |
+        Optional consistency check. If provided it must equal the orgId claim of
+        the Bearer token, otherwise the request is rejected with 403. The
+        authoritative organization ID always comes from the token.
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+    DashboardSummary:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+        annual_spend_minor:
+          type: integer
+          format: int64
+          description: Total annualized spend in minor currency units
+        potential_savings_minor:
+          type: integer
+          format: int64
+        critical_alerts:
+          type: integer
+        renewals_soon:
+          type: integer
+        currency:
+          type: string
+
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        application_name:
+          type: string
+        seats_purchased:
+          type: integer
+        seats_assigned:
+          type: integer
+        unit_price_minor:
+          type: integer
+          format: int64
+        billing_cadence:
+          type: string
+          enum: [monthly, quarterly, annual]
+        currency:
+          type: string
+        status:
+          type: string
+
+    CreateSubscriptionRequest:
+      type: object
+      required: [vendor_name, application_name, seats_purchased, unit_price_minor, billing_cadence]
+      properties:
+        vendor_name:
+          type: string
+        application_name:
+          type: string
+        seats_purchased:
+          type: integer
+        unit_price_minor:
+          type: integer
+          format: int64
+        billing_cadence:
+          type: string
+          enum: [monthly, quarterly, annual]
+
+    Finding:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [unused, underutilized, duplicate, renewal, price_anomaly, auto_renewal_risk]
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        annual_savings_minor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        confidence:
+          type: number
+          format: float
+        rule_version:
+          type: string
+
+    CreateApprovalRequest:
+      type: object
+      required: [recommendation_id]
+      properties:
+        recommendation_id:
+          type: string
+          format: uuid
+        comments:
+          type: string

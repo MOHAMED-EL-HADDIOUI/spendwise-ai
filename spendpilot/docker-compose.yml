@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: spendpilot
+      POSTGRES_PASSWORD: spendpilot
+      POSTGRES_DB: spendpilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spendpilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      # Inside the compose network the Postgres host is the service name, not localhost.
+      DATABASE_URL: "postgres://spendpilot:spendpilot@postgres:5432/spendpilot?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      # HS256 signing secret for Bearer tokens. Pass it in from the shell env or a
+      # local .env file. The API refuses to start without it (naming the variable)
+      # unless SPENDPILOT_DEV_AUTH=1 enables the header-based dev bypass.
+      SPENDPILOT_JWT_SECRET: "${SPENDPILOT_JWT_SECRET:-}"
+      # Dev-only identity bypass. Leave unset (default off) unless deliberately testing.
+      SPENDPILOT_DEV_AUTH: "${SPENDPILOT_DEV_AUTH:-}"
+      SANDBOX_MODE: "true"
+      LOG_LEVEL: "info"
+      CORS_ORIGINS: "http://localhost:5173"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  pgdata:

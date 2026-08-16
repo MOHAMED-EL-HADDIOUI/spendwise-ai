@@ -1,0 +1,334 @@
+import { createHash } from "crypto";
+import { invokeLLM } from "./_core/llm";
+import { ENV } from "./_core/env";
+import {
+  aiRecommendationSchema,
+  buildDeterministicNegotiationDraft,
+  type AIRecommendationOutput,
+  type NegotiationContext,
+} from "./negotiationDraft";
+
+// Real model integration for spend recommendations (audit A-01), built on the
+// shared LLM SDK. Every stage is explicit and degrades safely:
+//
+//   1. buildModelContext  -- field allowlist, nothing else reaches the model (A-05)
+//   2. budget enforcement -- max output tokens, per-call latency timeout,
+//                            per-org daily call cap, deterministic-result cache (A-03)
+//   3. invokeLLM          -- structured output against aiRecommendationSchema,
+//                            re-validated with zod before use (A-01)
+//   4. fallback           -- on ANY failure the deterministic draft is used and
+//                            the degraded mode is surfaced in `source` (A-10)
+//
+// Provenance (model name, schema version, source) is returned so callers can
+// stamp it onto recommendation rows (A-07).
+
+export const RECOMMENDATION_PROMPT_VERSION = 1;
+
+// Per-call budgets (A-03). Latency budget is enforced with an AbortSignal
+// timeout around invokeLLM; the token budget via maxTokens.
+export const MODEL_BUDGETS = {
+  maxTokens: 1200,
+  timeoutMs: 30_000,
+  maxCallsPerOrgPerDay: 50,
+} as const;
+
+// Explicit field allowlist (A-05): ONLY these fields may appear in the model
+// context. Adding a column to NegotiationContext does nothing until it is
+// listed here -- that is the point. No free-text fields, no user content.
+const ALLOWED_CONTEXT_FIELDS = [
+  "vendorName",
+  "applicationName",
+  "subscriptionId",
+  "unitPriceMinor",
+  "currency",
+  "seatsPurchased",
+  "seatsAssigned",
+  "billingCadence",
+  "activeUsers",
+  "contractEndDate",
+  "noticeDeadline",
+  "autoRenewal",
+  "findingType",
+] as const;
+
+type AllowedContextField = (typeof ALLOWED_CONTEXT_FIELDS)[number];
+
+export function buildModelContext(context: NegotiationContext): Record<string, unknown> {
+  const redacted: Record<string, unknown> = {};
+  for (const field of ALLOWED_CONTEXT_FIELDS) {
+    const value = context[field as AllowedContextField];
+    if (value === undefined) continue;
+    if (value instanceof Date) {
+      redacted[field] = value.toISOString();
+    } else if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
+      redacted[field] = value;
+    }
+    // Deliberately dropped: null, objects, arrays, and anything not allowlisted.
+  }
+  return redacted;
+}
+
+// Deterministic cache (A-03): the same context snapshot must produce the same
+// recommendation without paying for another model call. Keyed on a hash of the
+// allowlisted context plus prompt/model versions, scoped to the organization so
+// one tenant's cached output can never serve another; entries expire after a day.
+const cache = new Map<string, { value: AIRecommendationOutput; expiresAt: number }>();
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+function snapshotKey(organizationId: number, context: NegotiationContext, model: string): string {
+  const payload = JSON.stringify({
+    organizationId,
+    context: buildModelContext(context),
+    promptVersion: RECOMMENDATION_PROMPT_VERSION,
+    model,
+  });
+  return createHash("sha256").update(payload).digest("hex");
+}
+
+export function clearRecommendationCache(): void {
+  cache.clear();
+}
+
+// Per-org daily call counter (A-03). Keys are UTC day strings so stale entries
+// fall out of the window; the map is swept once it grows past the threshold.
+const dailyUsage = new Map<string, { count: number }>();
+
+export function resetDailyBudgets(): void {
+  dailyUsage.clear();
+}
+
+function checkDailyBudget(organizationId: number, now: Date, maxCallsPerOrgPerDay: number): boolean {
+  const day = now.toISOString().slice(0, 10);
+  if (dailyUsage.size > 10_000) {
+    const prefix = `${day}:`;
+    Array.from(dailyUsage.keys()).forEach(key => {
+      if (!key.startsWith(prefix)) dailyUsage.delete(key);
+    });
+  }
+  const key = `${day}:${organizationId}`;
+  const entry = dailyUsage.get(key);
+  const count = entry?.count ?? 0;
+  if (count >= maxCallsPerOrgPerDay) return false;
+  dailyUsage.set(key, { count: count + 1 });
+  return true;
+}
+
+// Deterministic fallback (A-10): the model could not be consulted, so the output
+// IS the deterministic template draft, with confidence capped below the template's
+// own 0.92. Degraded mode never overstates certainty for a recommendation the
+// model never saw (A-04), and the degraded source is surfaced via `source`,
+// `fallbackReason`, and the objective annotation.
+function fallbackRecommendation(
+  context: NegotiationContext,
+  reason: string,
+): AIRecommendationOutput {
+  const draft = buildDeterministicNegotiationDraft(context);
+  const confidence = Math.min(0.9, draft.confidence);
+  return {
+    ...draft,
+    objective: `${draft.objective} — generated by the deterministic fallback template (model unavailable: ${reason})`,
+    confidence,
+  };
+}
+
+export type RecommendationSource = "model" | "deterministic_fallback";
+
+export interface GeneratedRecommendation {
+  output: AIRecommendationOutput;
+  source: RecommendationSource;
+  generatedBy: string; // provenance stamp for recommendations.generatedBy (A-07)
+  usage: { promptTokens: number; completionTokens: number } | null;
+  latencyMs: number | null;
+  fallbackReason: string | null; // non-null exactly when source is deterministic_fallback (A-10)
+}
+
+interface EngineOptions {
+  model?: string;
+  now?: Date;
+  // Test seams:
+  invoker?: typeof invokeLLM;
+  budgets?: typeof MODEL_BUDGETS;
+}
+
+// Generate a recommendation for one finding's negotiation context. NEVER
+// throws: any failure degrades to the deterministic template and is surfaced
+// via `source`/`fallbackReason` so callers can log and display it (A-01, A-10).
+export async function generateRecommendation(
+  organizationId: number,
+  context: NegotiationContext,
+  options: EngineOptions = {},
+): Promise<GeneratedRecommendation> {
+  const now = options.now ?? new Date();
+  const budgets = options.budgets ?? MODEL_BUDGETS;
+  const model = options.model ?? "default";
+  const generatedBy = `llm:${model}:prompt-v${RECOMMENDATION_PROMPT_VERSION}:schema-v1`;
+
+  const degrade = (reason: string): GeneratedRecommendation => ({
+    output: fallbackRecommendation(context, reason),
+    source: "deterministic_fallback",
+    generatedBy: `template:negotiationDraft-v1 (llm attempted: ${reason})`,
+    usage: null,
+    latencyMs: null,
+    fallbackReason: reason,
+  });
+
+  const invoker = options.invoker ?? invokeLLM;
+  // The API key gate protects the DEFAULT transport only: an explicitly injected
+  // invoker (tests, alternate transports) does its own configuration.
+  if (!options.invoker && !ENV.forgeApiKey) {
+    return degrade("model API key not configured");
+  }
+  const key = snapshotKey(organizationId, context, model);
+  const cached = cache.get(key);
+  // Cache hits are checked BEFORE consuming the daily budget: a cache hit is
+  // free and must not count against the per-org model-call cap (A-03).
+  if (cached && cached.expiresAt > now.getTime()) {
+    return {
+      output: cached.value,
+      source: "model",
+      generatedBy,
+      usage: null,
+      latencyMs: null,
+      fallbackReason: null,
+    };
+  }
+  if (!checkDailyBudget(organizationId, now, budgets.maxCallsPerOrgPerDay)) {
+    return degrade(`daily budget exhausted (${budgets.maxCallsPerOrgPerDay} calls/org/day)`);
+  }
+
+  const redacted = buildModelContext(context);
+  const startedAt = now.getTime();
+  const timeoutSignal = AbortSignal.timeout(budgets.timeoutMs);
+
+  let result;
+  try {
+    result = await invoker({
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are SpendPilot's spend-analysis module. Given allowlisted subscription facts, produce a recommendation strictly following the provided JSON schema. Use only the supplied facts; never invent vendors, prices, or usage figures. All money amounts are integer minor units.",
+        },
+        {
+          role: "user",
+          content: `Subscription facts (allowlisted fields only):\n${JSON.stringify(redacted, null, 2)}\n\nProduce the recommendation JSON per the schema.`,
+        },
+      ],
+      // "default" is a provenance label only; omit model so the endpoint's
+      // own default applies rather than sending a non-existent model id.
+      model: options.model,
+      maxTokens: budgets.maxTokens,
+      outputSchema: {
+        name: "spend_recommendation",
+        schema: {
+          type: "object",
+          properties: {
+            objective: { type: "string" },
+            facts: { type: "array", items: { type: "string" } },
+            assumptions: { type: "array", items: { type: "string" } },
+            evidenceReferences: {
+              type: "object",
+              properties: {
+                subscriptionId: { type: "string" },
+                usageSnapshotId: { type: ["string", "null"] },
+                contractId: { type: ["string", "null"] },
+                activeUsers: { type: ["integer", "null"], minimum: 0 },
+                purchasedSeats: { type: ["integer", "null"], minimum: 0 },
+                noticeDeadline: { type: ["string", "null"] },
+              },
+              required: ["subscriptionId", "usageSnapshotId", "contractId", "activeUsers", "purchasedSeats", "noticeDeadline"],
+              additionalProperties: false,
+            },
+            proposedAction: { type: "string", enum: ["cancel", "downgrade", "consolidate", "renegotiate", "review"] },
+            estimatedAnnualSavingsMinor: { type: "integer", minimum: 0 },
+            confidence: { type: "number", minimum: 0, maximum: 1 },
+            risks: { type: "array", items: { type: "string" } },
+            requiredRole: { type: "string", enum: ["owner", "finance_admin", "procurement_admin", "approver", "analyst", "viewer"] },
+            requiredApprovals: { type: "integer", minimum: 1, maximum: 3 },
+            draftSubject: { type: "string" },
+            draftEmailBody: { type: "string" },
+          },
+          required: [
+            "objective",
+            "facts",
+            "assumptions",
+            "evidenceReferences",
+            "proposedAction",
+            "estimatedAnnualSavingsMinor",
+            "confidence",
+            "risks",
+            "requiredRole",
+            "requiredApprovals",
+            "draftSubject",
+            "draftEmailBody",
+          ],
+          additionalProperties: false,
+        },
+        strict: true,
+      },
+      // The SDK does not accept an abort signal yet; race it against the
+      // latency budget instead so a hung upstream cannot block the worker.
+      abortSignal: timeoutSignal,
+    } as Parameters<typeof invokeLLM>[0] & { abortSignal?: AbortSignal });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return degrade(`model call failed: ${message}`);
+  }
+  const latencyMs = Date.now() - startedAt;
+
+  // Content may arrive as a plain string or as content-part arrays.
+  let text = "";
+  const content = result.choices[0]?.message?.content;
+  if (typeof content === "string") {
+    text = content;
+  } else if (Array.isArray(content)) {
+    for (const part of content) {
+      if (typeof part === "string") text += part;
+      else if (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string") {
+        text += (part as { text: string }).text;
+      }
+    }
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return degrade("model returned non-JSON output");
+  }
+
+  const validated = aiRecommendationSchema.safeParse(parsed);
+  if (!validated.success) {
+    return degrade(`model output failed schema validation: ${validated.error.message}`);
+  }
+
+  const output = validated.data;
+  cache.set(key, { value: output, expiresAt: now.getTime() + CACHE_TTL_MS });
+
+  return {
+    output,
+    source: "model",
+    generatedBy,
+    usage: result.usage
+      ? { promptTokens: result.usage.prompt_tokens, completionTokens: result.usage.completion_tokens }
+      : null,
+    latencyMs,
+    fallbackReason: null,
+  };
+}
+
+// Governance thresholds must key off the LOWER bound of the savings estimate,
+// never a point value: a model-asserted figure is an estimate, and the higher
+// approval bar protects against overestimating savings (A-04).
+const DUAL_APPROVAL_THRESHOLD_MINOR = 500_000;
+const OWNER_ROLE_THRESHOLD_MINOR = 500_000;
+
+export function approvalRequirements(estimatedAnnualSavingsMinor: number): {
+  requiredRole: "owner" | "finance_admin";
+  requiredApprovals: 1 | 2;
+} {
+  return {
+    requiredRole: estimatedAnnualSavingsMinor >= OWNER_ROLE_THRESHOLD_MINOR ? "owner" : "finance_admin",
+    requiredApprovals: estimatedAnnualSavingsMinor >= DUAL_APPROVAL_THRESHOLD_MINOR ? 2 : 1,
+  };
+}

@@ -1,0 +1,125 @@
+{
+  "name": "renewal-window",
+  "description": "Renewal findings inside the 60-day notice window; critical at <= 14 days; auto-renewal variants; boundaries at 14, 15, 60 and 61 days; renewal rule fires independently of unused (sub 5 emits both)",
+  "rule_version": "1.0.0",
+  "now": "2026-08-15T00:00:00Z",
+  "input": [
+    {
+      "id": "9c4e5f60-0003-4000-8000-000000000001",
+      "application_name": "CloudDesk",
+      "normalized_vendor_name": "cloud desk one",
+      "seats_purchased": 10,
+      "unit_price_minor": 2000,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 8,
+      "usage_events": 22,
+      "auto_renewal": true,
+      "notice_deadline": "2026-08-25T00:00:00Z"
+    },
+    {
+      "id": "9c4e5f60-0003-4000-8000-000000000002",
+      "application_name": "CloudDesk",
+      "normalized_vendor_name": "cloud desk two",
+      "seats_purchased": 10,
+      "unit_price_minor": 2000,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 8,
+      "usage_events": 30,
+      "auto_renewal": false,
+      "notice_deadline": "2026-08-30T00:00:00Z"
+    },
+    {
+      "id": "9c4e5f60-0003-4000-8000-000000000003",
+      "application_name": "CloudDesk",
+      "normalized_vendor_name": "cloud desk three",
+      "seats_purchased": 10,
+      "unit_price_minor": 2000,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 9,
+      "usage_events": 40,
+      "auto_renewal": false,
+      "notice_deadline": "2026-10-14T00:00:00Z"
+    },
+    {
+      "id": "9c4e5f60-0003-4000-8000-000000000004",
+      "application_name": "CloudDesk",
+      "normalized_vendor_name": "cloud desk",
+      "seats_purchased": 10,
+      "unit_price_minor": 2000,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 9,
+      "usage_events": 40,
+      "auto_renewal": false,
+      "notice_deadline": "2026-10-15T00:00:00Z"
+    },
+    {
+      "id": "9c4e5f60-0003-4000-8000-000000000005",
+      "application_name": "OldAnalytics",
+      "normalized_vendor_name": "old analytics",
+      "seats_purchased": 5,
+      "unit_price_minor": 1000,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 0,
+      "usage_events": 0,
+      "auto_renewal": true,
+      "notice_deadline": "2026-09-01T00:00:00Z"
+    }
+  ],
+  "expected": [
+    {
+      "subscription_id": "9c4e5f60-0003-4000-8000-000000000001",
+      "type": "auto_renewal_risk",
+      "severity": "critical",
+      "annual_savings_minor": 0,
+      "currency": "EUR",
+      "confidence": 0.98,
+      "evidence": { "notice_deadline": "2026-08-25T00:00:00Z", "days_to_deadline": 10, "auto_renewal": true },
+      "calculation_inputs": { "annual_cost_minor": 240000 }
+    },
+    {
+      "subscription_id": "9c4e5f60-0003-4000-8000-000000000002",
+      "type": "renewal",
+      "severity": "high",
+      "annual_savings_minor": 0,
+      "currency": "EUR",
+      "confidence": 0.98,
+      "evidence": { "notice_deadline": "2026-08-30T00:00:00Z", "days_to_deadline": 15, "auto_renewal": false },
+      "calculation_inputs": { "annual_cost_minor": 240000 }
+    },
+    {
+      "subscription_id": "9c4e5f60-0003-4000-8000-000000000003",
+      "type": "renewal",
+      "severity": "high",
+      "annual_savings_minor": 0,
+      "currency": "EUR",
+      "confidence": 0.98,
+      "evidence": { "notice_deadline": "2026-10-14T00:00:00Z", "days_to_deadline": 60, "auto_renewal": false },
+      "calculation_inputs": { "annual_cost_minor": 240000 }
+    },
+    {
+      "subscription_id": "9c4e5f60-0003-4000-8000-000000000005",
+      "type": "unused",
+      "severity": "medium",
+      "annual_savings_minor": 60000,
+      "currency": "EUR",
+      "confidence": 0.95,
+      "evidence": { "active_users": 0, "usage_events": 0, "lookback_days": 30 },
+      "calculation_inputs": { "annual_cost_minor": 60000, "cadence": "monthly" }
+    },
+    {
+      "subscription_id": "9c4e5f60-0003-4000-8000-000000000005",
+      "type": "auto_renewal_risk",
+      "severity": "high",
+      "annual_savings_minor": 0,
+      "currency": "EUR",
+      "confidence": 0.98,
+      "evidence": { "notice_deadline": "2026-09-01T00:00:00Z", "days_to_deadline": 17, "auto_renewal": true },
+      "calculation_inputs": { "annual_cost_minor": 60000 }
+    }
+  ]
+}

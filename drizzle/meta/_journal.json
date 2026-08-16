@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1786806228955,
+      "tag": "0000_fuzzy_photon",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1786806362671,
+      "tag": "0001_nappy_skreet",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1786806547735,
+      "tag": "0002_special_yellowjacket",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1786807539947,
+      "tag": "0003_ancient_marrow",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1786892258953,
+      "tag": "0004_nifty_wildside",
+      "breakpoints": true
+    }
+  ]
+}

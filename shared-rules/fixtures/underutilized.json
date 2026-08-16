@@ -1,0 +1,54 @@
+{
+  "name": "underutilized",
+  "description": "Underutilized seats: seats >= 5 AND utilization < 0.7; severity escalates to high below 0.35 utilization; savings prorated by unused seats",
+  "rule_version": "1.0.0",
+  "now": "2026-08-15T00:00:00Z",
+  "input": [
+    {
+      "id": "7a3b2d11-0002-4000-8000-000000000001",
+      "application_name": "Figma",
+      "normalized_vendor_name": "figma",
+      "seats_purchased": 50,
+      "unit_price_minor": 7500,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 12,
+      "usage_events": 100,
+      "auto_renewal": false
+    },
+    {
+      "id": "7a3b2d11-0002-4000-8000-000000000002",
+      "application_name": "Zoom",
+      "normalized_vendor_name": "zoom",
+      "seats_purchased": 10,
+      "unit_price_minor": 2000,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 4,
+      "usage_events": 12,
+      "auto_renewal": false
+    }
+  ],
+  "expected": [
+    {
+      "subscription_id": "7a3b2d11-0002-4000-8000-000000000001",
+      "type": "underutilized",
+      "severity": "high",
+      "annual_savings_minor": 3420000,
+      "currency": "EUR",
+      "confidence": 0.9,
+      "evidence": { "seats_purchased": 50, "active_users": 12, "utilization": 0.24 },
+      "calculation_inputs": { "unused_seats": 38, "annual_cost_minor": 4500000 }
+    },
+    {
+      "subscription_id": "7a3b2d11-0002-4000-8000-000000000002",
+      "type": "underutilized",
+      "severity": "medium",
+      "annual_savings_minor": 144000,
+      "currency": "EUR",
+      "confidence": 0.9,
+      "evidence": { "seats_purchased": 10, "active_users": 4, "utilization": 0.4 },
+      "calculation_inputs": { "unused_seats": 6, "annual_cost_minor": 240000 }
+    }
+  ]
+}

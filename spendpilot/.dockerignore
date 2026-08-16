@@ -1,0 +1,11 @@
+# Keep the build context small and free of secrets.
+bin/
+*.exe
+*.exe~
+*.test
+coverage.out
+coverage.html
+.env
+.env.local
+.git/
+.gitignore

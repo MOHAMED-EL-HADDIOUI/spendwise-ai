@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  typescript:
+    name: TypeScript app — typecheck, tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version comes from the "packageManager" field in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Dependency audit (block high/critical)
+        run: pnpm audit --audit-level=high
+
+      - name: Typecheck
+        run: pnpm check
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        # CI is the vanilla (non-scaffold) build path by definition.
+        run: pnpm build
+        env:
+          USE_MANUS_PLATFORM: "false"
+
+  spendpilot:
+    name: Go backend — build, vet, tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spendpilot
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: spendpilot/go.mod
+          cache-dependency-path: spendpilot/go.sum
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: Vulnerability scan (govulncheck)
+        run: govulncheck ./...
+
+      - name: Test
+        run: go test ./... -count=1

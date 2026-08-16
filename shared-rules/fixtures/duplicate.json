@@ -1,0 +1,90 @@
+{
+  "name": "duplicate",
+  "description": "Duplicate software: group size >= 2 by (normalized_vendor:lowercased application); every member after the first flagged; savings = full annual cost of flagged member",
+  "rule_version": "1.0.0",
+  "now": "2026-08-15T00:00:00Z",
+  "input": [
+    {
+      "id": "3f2b0e3e-0004-4000-8000-000000000001",
+      "application_name": "Slack",
+      "normalized_vendor_name": "slack",
+      "seats_purchased": 10,
+      "unit_price_minor": 1200,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 10,
+      "usage_events": 40,
+      "auto_renewal": false
+    },
+    {
+      "id": "3f2b0e3e-0004-4000-8000-000000000002",
+      "application_name": "Slack",
+      "normalized_vendor_name": "slack",
+      "seats_purchased": 8,
+      "unit_price_minor": 1200,
+      "billing_cadence": "monthly",
+      "currency": "EUR",
+      "active_users": 8,
+      "usage_events": 30,
+      "auto_renewal": false
+    },
+    {
+      "id": "3f2b0e3e-0004-4000-8000-000000000003",
+      "application_name": "Zoom",
+      "normalized_vendor_name": "zoom",
+      "seats_purchased": 20,
+      "unit_price_minor": 500,
+      "billing_cadence": "quarterly",
+      "currency": "EUR",
+      "active_users": 20,
+      "usage_events": 90,
+      "auto_renewal": false
+    },
+    {
+      "id": "3f2b0e3e-0004-4000-8000-000000000004",
+      "application_name": "Zoom",
+      "normalized_vendor_name": "zoom",
+      "seats_purchased": 20,
+      "unit_price_minor": 600,
+      "billing_cadence": "quarterly",
+      "currency": "EUR",
+      "active_users": 20,
+      "usage_events": 80,
+      "auto_renewal": false
+    }
+  ],
+  "expected": [
+    {
+      "subscription_id": "3f2b0e3e-0004-4000-8000-000000000002",
+      "type": "duplicate",
+      "severity": "high",
+      "annual_savings_minor": 115200,
+      "currency": "EUR",
+      "confidence": 0.8,
+      "evidence": {
+        "matching_subscription_ids": [
+          "3f2b0e3e-0004-4000-8000-000000000001",
+          "3f2b0e3e-0004-4000-8000-000000000002"
+        ],
+        "matching_application": "Slack"
+      },
+      "calculation_inputs": { "annual_cost_minor": 115200 }
+    },
+    {
+      "subscription_id": "3f2b0e3e-0004-4000-8000-000000000004",
+      "type": "duplicate",
+      "severity": "high",
+      "annual_savings_minor": 48000,
+      "currency": "EUR",
+      "confidence": 0.8,
+      "evidence": {
+        "matching_subscription_ids": [
+          "3f2b0e3e-0004-4000-8000-000000000003",
+          "3f2b0e3e-0004-4000-8000-000000000004"
+        ],
+        "matching_application": "Zoom"
+      },
+      "calculation_inputs": { "annual_cost_minor": 48000 }
+    }
+  ]
+}

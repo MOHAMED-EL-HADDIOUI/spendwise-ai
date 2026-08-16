@@ -1,0 +1,31 @@
+# Keep dependencies current so security advisories are remediated promptly.
+# npm: root package.json (overrides included). gomod: the Go backend.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      radix-ui:
+        patterns:
+          - "@radix-ui/*"
+      tailwind:
+        patterns:
+          - tailwindcss
+          - "@tailwindcss/*"
+          - tw-animate-css
+          - tailwindcss-animate
+
+  - package-ecosystem: gomod
+    directory: /spendpilot
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
