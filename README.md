@@ -1,5 +1,21 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="SpendWise AI logo" width="128" height="128" />
+<img width="128" height="128" alt="logo" src="https://github.com/user-attachments/assets/11d16731-506e-446d-ab17-9cb87ce77475" />
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="SpendWise AI logo">
+  <defs>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3ecf9a"/>
+      <stop offset="1" stop-color="#1e9e71"/>
+    </linearGradient>
+  </defs>
+  <!-- coin -->
+  <circle cx="64" cy="64" r="60" fill="url(#coin)"/>
+  <circle cx="64" cy="64" r="60" fill="none" stroke="#0f7a54" stroke-opacity="0.45" stroke-width="3"/>
+  <circle cx="64" cy="64" r="50" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <!-- spend trend: a coin's worth going up -->
+  <path d="M28 86 L48 66 L60 74 L84 46" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M84 46 h-16 M84 46 v16" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+
 </p>
 
 <h1 align="center">SpendWise AI</h1>
