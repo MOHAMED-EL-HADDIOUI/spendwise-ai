@@ -57,8 +57,16 @@ export function registerOAuthRoutes(app: Express) {
         expiresInMs: SESSION_TTL_MS,
       });
 
-      const cookieOptions = getSessionCookieOptions(req);
-      res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: SESSION_TTL_MS });
+      // Flags spelled out literally (and hardened in getSessionCookieOptions):
+      // JS can never read the session cookie, it never crosses sites, and it
+      // is only ever sent over TLS.
+      res.cookie(COOKIE_NAME, sessionToken, {
+        ...getSessionCookieOptions(req),
+        httpOnly: true,
+        sameSite: "lax",
+        secure: true,
+        maxAge: SESSION_TTL_MS,
+      });
 
       res.redirect(302, "/");
     } catch (error) {

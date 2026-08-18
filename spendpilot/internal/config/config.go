@@ -28,6 +28,11 @@ type Config struct {
 	// DevAuth enables header-based identity bypassing JWT verification.
 	// Default off; requires explicit SPENDPILOT_DEV_AUTH=1.
 	DevAuth bool
+	// TLSCertFile / TLSKeyFile point at PEM files for serving HTTP over TLS.
+	// When both are set the API listens with TLS; otherwise plain HTTP
+	// (intended for local dev or when TLS terminates at a reverse proxy).
+	TLSCertFile string
+	TLSKeyFile  string
 }
 
 // devOnlyDefaultDatabaseURL is the ONLY hardcoded credential-like value left in
@@ -95,6 +100,8 @@ func Load() (Config, error) {
 		LogLevel:    getEnv("LOG_LEVEL", "info"),
 		CORSOrigins: getEnv("CORS_ORIGINS", "http://localhost:5173"),
 		DevAuth:     devAuth,
+		TLSCertFile: os.Getenv("SPENDPILOT_TLS_CERT_FILE"),
+		TLSKeyFile:  os.Getenv("SPENDPILOT_TLS_KEY_FILE"),
 	}, nil
 }
 

@@ -52,11 +52,20 @@ export function useLanguage(): Language {
   return useSyncExternalStore(subscribeLanguage, getLanguage, () => "fr");
 }
 
+// Read one dotted segment from a dictionary node without ever traversing the
+// prototype chain: a key like "constructor.name" (or "__proto__") would
+// otherwise leak prototype properties into translations. Kept as a standalone
+// helper (not inlined in the loop below) so the lookup reads plainly.
+function indexInto(node: unknown, part: string): unknown {
+  if (node === null || typeof node !== "object") return undefined;
+  if (!Object.hasOwn(node, part)) return undefined;
+  return (node as Record<string, unknown>)[part];
+}
+
 function lookup(lang: Language, key: string): string | undefined {
   let node: unknown = dictionaries[lang];
   for (const part of key.split(".")) {
-    if (node === null || typeof node !== "object") return undefined;
-    node = (node as Record<string, unknown>)[part];
+    node = indexInto(node, part);
   }
   return typeof node === "string" ? node : undefined;
 }

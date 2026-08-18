@@ -45,6 +45,9 @@ COPY --from=builder /app/package.json /app/pnpm-lock.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 
+# Drop root: the bundle is plain node, so a dedicated user is sufficient.
+USER node
+
 EXPOSE 3000
 
 # The app serves the SPA at / (no dedicated health route yet).

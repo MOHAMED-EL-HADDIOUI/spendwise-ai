@@ -7,6 +7,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # Hold newly published versions for a week so early malicious/broken
+    # releases age out before Dependabot proposes them (semgrep F-01).
+    cooldown:
+      default-days: 7
     groups:
       radix-ui:
         patterns:
@@ -23,9 +27,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
