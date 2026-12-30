@@ -1,148 +1,234 @@
-<p align="center">
-<img width="128" height="128" alt="logo" src="https://github.com/user-attachments/assets/11d16731-506e-446d-ab17-9cb87ce77475" />
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="SpendWise AI logo">
-  <defs>
-    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3ecf9a"/>
-      <stop offset="1" stop-color="#1e9e71"/>
-    </linearGradient>
-  </defs>
-  <!-- coin -->
-  <circle cx="64" cy="64" r="60" fill="url(#coin)"/>
-  <circle cx="64" cy="64" r="60" fill="none" stroke="#0f7a54" stroke-opacity="0.45" stroke-width="3"/>
-  <circle cx="64" cy="64" r="50" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
-  <!-- spend trend: a coin's worth going up -->
-  <path d="M28 86 L48 66 L60 74 L84 46" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M84 46 h-16 M84 46 v16" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<div align="center">
 
-</p>
+  <img src="docs/logo.svg" width="88" height="88" alt="SpendWise AI logo" />
 
-<h1 align="center">SpendWise AI</h1>
+  <h1>SpendWise AI</h1>
+  <p><strong>See the spend. Find the waste. Govern the savings.</strong></p>
+  <p>Procurement intelligence for the software your organization already pays for.</p>
 
-<p align="center">
-  AI-assisted SaaS spend management — subscriptions → findings → recommendations → approvals → negotiations.
-</p>
+  [![CI](https://github.com/MOHAMED-EL-HADDIOUI/spendwise-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/MOHAMED-EL-HADDIOUI/spendwise-ai/actions/workflows/ci.yml)
+  ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+  ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+  ![Go](https://img.shields.io/badge/Go-1.24-00ADD8?logo=go&logoColor=white)
+  [![MIT License](https://img.shields.io/badge/License-MIT-6658f5.svg)](LICENSE)
 
-<p align="center">
-  <a href="https://github.com/MOHAMED-EL-HADDIOUI/spendwise-ai/actions/workflows/ci.yml">
-    <img src="https://github.com/MOHAMED-EL-HADDIOUI/spendwise-ai/actions/workflows/ci.yml/badge.svg" alt="CI" />
-  </a>
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT" />
-</p>
+  **Deterministic detection** · **LLM-assisted recommendations** · **Governed approvals** · **Auditable decisions**
+
+</div>
 
 ---
 
-## What is SpendWise AI?
+## SaaS spend is easy to accumulate — and hard to understand.
 
-SpendWise AI turns raw SaaS billing data into governed savings:
+Software subscriptions spread across teams, departments, and renewal dates. Duplicate tools, unused seats, unexpected price differences, and auto-renewals can quietly turn into avoidable spend.
 
-1. **Ingest** subscriptions from CSV or connect billing sources
-2. **Detect** waste with a deterministic rules engine — duplicates, price anomalies, unused/underutilized seats, renewal windows, annualization opportunities
-3. **Recommend** actions with an LLM-assisted engine (field allowlist, per-org budgets, deterministic caching, graceful fallback)
-4. **Approve** through a role-based workflow with expiration and escalation
-5. **Negotiate** with deterministic, audit-friendly draft generation
+**SpendWise AI turns subscription data into an explainable review workflow.** It identifies potential waste, prepares evidence-backed recommendations, routes savings actions through approval policies, and helps procurement teams prepare vendor conversations.
 
-Every state-changing mutation is recorded in an append-only audit trail.
+The goal is not to let an AI make purchasing decisions. It is to give people the evidence, context, and governance needed to make better ones.
 
-## Architecture
+## The SpendWise workflow
 
-The repository contains **two parallel implementations of the same product**, sharing identical domain rules (see `shared-rules/`):
+\`\`\`mermaid
+flowchart TD
+    A["Subscription inventory / CSV import"] --> B["Normalize vendor & spend data"]
+    B --> C["Versioned deterministic rules"]
+    C --> D["Explainable findings & savings estimates"]
+    D --> E["LLM-assisted recommendation"]
+    E --> F["Schema validation & deterministic fallback"]
+    F --> G["Role-based approval workflow"]
+    G --> H["Negotiation draft & lifecycle"]
+    H --> I["Append-only audit trail"]
+\`\`\`
 
-| | TypeScript app (primary) | `spendpilot/` (reference) |
-|---|---|---|
-| **Stack** | React 19 SPA + Express/tRPC | Go modular monolith (Chi) |
-| **Database** | MySQL via Drizzle | PostgreSQL 16 |
-| **Money** | Integer minor units only | Integer minor units only |
-| **Tenancy** | `requireOrganizationAccess` per procedure | `X-Organization-ID` header middleware |
-| **Approvals** | Role-based with escalation lifecycle | 2-person governance (savings ≥ €5,000) |
+## What it does
 
-### Repository layout
+| Capability | What it delivers |
+| --- | --- |
+| **Spend inventory** | Create and review subscriptions, seat counts, prices, billing cadence, vendors, and renewal information. |
+| **CSV ingestion** | Import subscription records with parsing, normalization, validation, and money-safe representations. |
+| **Waste detection** | Flag unused software, underutilized seats, duplicate subscriptions, upcoming renewals, auto-renewal risk, and relative price anomalies. |
+| **AI recommendations** | Generate structured actions, supporting facts, assumptions, risks, and draft vendor correspondence from allowlisted subscription context. |
+| **Approval governance** | Route decisions through organization roles, approval requirements, expiry, and escalation. |
+| **Negotiation workspace** | Track negotiation states and prepare traceable, reviewable vendor communication drafts. |
+| **Auditability** | Record state-changing business actions with organization scope and decision context. |
 
-```
-client/src/        React 19 SPA (wouter, Tailwind v4, shadcn/ui, tRPC client)
-server/            Express + tRPC API and pure, unit-tested domain modules
-server/_core/      Platform scaffold: OAuth, sessions, SDK, storage proxy
-drizzle/           Schema + migrations (MySQL)
-shared/            Types and constants shared by client and server
-shared-rules/      Language-agnostic rules spec + test fixtures
-spendpilot/        Go reference backend (self-contained, own migrations)
-```
+## Explainable detection — not an opaque prediction
 
-### Key domain modules (pure & deterministic)
+The spend detector is a **deterministic rules engine**, with versioned thresholds and evidence attached to each finding. It is not a trained fraud or spend-classification model.
 
-- `server/spendRules.ts` — deterministic detection engine (no AI randomness)
-- `server/recommendationEngine.ts` — LLM integration with strict output validation
-- `server/negotiationDraft.ts` — deterministic negotiation drafts + zod schema
-- `server/approvalLifecycle.ts` — expiration/escalation scheduled job
-- `server/spendCsv.ts` — CSV parsing, vendor normalization, money parsing
+The current rule families are:
 
-## Quick start
+1. **Unused subscriptions** — no active users or usage events in the configured lookback.
+2. **Underutilized seats** — purchased seats materially exceed observed assigned / active users.
+3. **Duplicate tools** — repeated vendor and application combinations.
+4. **Upcoming renewals** — contractual notice deadlines approaching.
+5. **Auto-renewal risk** — renewal deadlines combined with automatic renewal.
+6. **Price anomalies** — a subscription price materially above a comparable application group.
+
+Each finding carries a severity, confidence value, currency, evidence, calculation inputs, rule version, and estimated annual savings where applicable.
+
+**Savings are estimates, not realized cash.** Detection depends on the completeness and quality of subscription, seat, and usage information. For example, name-based duplicate matching can miss renamed products, and assigned-seat counts may not reflect API or service-account usage. Validate findings with the relevant budget owner before acting.
+
+## AI that assists — with guardrails
+
+The recommendation engine uses an LLM for structured recommendations, but the application controls what enters the model and what can leave it.
+
+- **Field allowlist:** only explicitly approved subscription and contract fields are sent as model context.
+- **Structured output:** responses are requested against a strict schema and validated again with Zod.
+- **Bounded usage:** output-token, latency, and per-organization daily-call budgets are enforced.
+- **Deterministic cache:** repeated context snapshots can reuse a prior result.
+- **Safe fallback:** if the model is unavailable, over budget, or returns invalid output, a deterministic negotiation template is returned and the degraded source is surfaced.
+- **Human governance:** recommendations still pass through the organization's approval workflow.
+
+The model does not receive arbitrary free-text records simply because they exist in the database. AI-generated savings, confidence, and negotiation text remain recommendations for human review.
+
+## Architecture: one domain, two implementations
+
+This repository deliberately explores the same domain across two stacks. The language-neutral rules specification and shared fixtures help keep the detection behavior aligned.
+
+| | Primary application | Go reference backend |
+| --- | --- | --- |
+| Runtime | TypeScript / Node.js | Go 1.24 |
+| API | Express 5 + tRPC | Chi HTTP router |
+| Data layer | MySQL 8 + Drizzle ORM | PostgreSQL 16 schema / migrations |
+| Domain | Inventory, findings, recommendations, approvals, negotiations, audit | Rules, tenant context, auth, approval and negotiation domain packages |
+| Current role | **Primary product implementation** | **Reference / work in progress** |
+
+### An important implementation boundary
+
+The Go backend is not yet a drop-in replacement for the TypeScript application. Its current API uses process-local in-memory storage for subscriptions, findings, and audit events. Approval and negotiation HTTP endpoints honestly return 501 Not Implemented until PostgreSQL persistence is wired into those handlers. The Go approval and negotiation domain packages and their tests are present, but that does not mean the full API workflow is deployed.
+
+See [the Go backend README](spendpilot/README.md) for its architecture and current endpoint status.
+
+## Shared rules and conformance
+
+The **shared-rules/** directory contains a language-neutral specification and JSON fixtures used to compare implementations.
+
+- **shared-rules/rules-spec.md** — canonical detection semantics, thresholds, evidence, and ordering.
+- **shared-rules/fixtures/** — reproducible input / expected-output cases.
+- **server/spendRules.ts** — TypeScript detection engine.
+- **spendpilot/internal/rules/** — Go implementation and fixture conformance tests.
+
+This separation keeps business policy reviewable and makes cross-language behavior testable instead of relying on two independently drifting implementations.
+
+## Technology
+
+| Area | Technologies |
+| --- | --- |
+| Web app | React 19 · Vite · TypeScript · Tailwind CSS 4 · shadcn/ui |
+| API | Express · tRPC · Zod |
+| Primary persistence | MySQL 8 · Drizzle ORM |
+| AI | Platform LLM SDK · strict structured output · deterministic fallback |
+| Go reference | Go 1.24 · Chi · PostgreSQL 16 · Redis infrastructure |
+| Quality | Vitest · Go tests · go vet · govulncheck |
+| CI | GitHub Actions · pnpm · dependency audit |
+
+## Run the TypeScript application
 
 ### Prerequisites
 
-- Node.js 20+, [pnpm](https://pnpm.io/)
-- MySQL 8 (TypeScript app) / Go 1.24 + PostgreSQL 16 (`spendpilot/`)
+- Node.js 22 (the version used by the TypeScript CI job).
+- pnpm 10.4.1 (pinned by packageManager).
+- MySQL 8.
+- OAuth configuration; configure the platform LLM endpoint to enable model-backed recommendations.
 
-### TypeScript app
+### Install and configure
 
-```bash
-cp .env.example .env          # fill in DATABASE_URL, JWT_SECRET, OAUTH_SERVER_URL, VITE_APP_ID
-pnpm install
-pnpm db:push                  # generate + apply migrations
-pnpm dev                      # Vite dev server + Express on http://localhost:3000
-```
+    corepack enable
+    pnpm install --frozen-lockfile
+    cp .env.example .env
+
+Set the required values in .env:
+
+| Variable | Purpose |
+| --- | --- |
+| VITE_APP_ID | Registered application identifier |
+| JWT_SECRET | Session signing secret |
+| DATABASE_URL | MySQL connection string |
+| OAUTH_SERVER_URL | OAuth identity provider |
+| OWNER_OPEN_ID | Optional initial owner identity |
+| BUILT_IN_FORGE_API_URL | Optional platform LLM / storage endpoint |
+| BUILT_IN_FORGE_API_KEY | Credential for configured platform services |
+| EMPLOYEE_PEPPER | Optional dedicated pepper for employee identifier hashes |
+
+Use a dedicated least-privilege database account. Never commit .env, access tokens, or production secrets.
+
+### Prepare the database and start
+
+    pnpm db:push
+    pnpm dev
 
 Useful commands:
 
-```bash
-pnpm test                     # vitest (node env, DB-free)
-pnpm check                    # tsc --noEmit
-pnpm build                    # client bundle + server bundle → dist/
-pnpm start                    # production server
-```
+    pnpm check       # TypeScript validation
+    pnpm test        # Vitest suite
+    pnpm build       # Vite client + esbuild server bundle
+    pnpm start       # Production server
 
-### spendpilot (Go)
+## Go reference backend
 
-```bash
-cd spendpilot
-make dev                      # go run ./cmd/api → http://localhost:8080/healthz
-go test ./... -count=1        # unit tests (no DB needed)
-```
+The Go code is useful for exploring the domain model, deterministic rule parity, tenant context, authentication, and approval / negotiation state-machine packages.
 
-## Security
+Run its tests without a database:
 
-The project passed a full security audit (see `spendwise-security-audit.html`) and ships with hardening in place:
+    cd spendpilot
+    go test ./... -count=1
+    go vet ./...
 
-- **Headers** — CSP (dev/prod profiles), `X-Content-Type-Options`, `X-Frame-Options: DENY`, HSTS on TLS, Referrer-Policy, Permissions-Policy
-- **Sessions** — 7-day JWTs (HS256-pinned) with sliding refresh, httpOnly + SameSite=Lax cookies
-- **SSRF protection** — protocol allowlist, DNS-resolution checks against private/link-local/metadata ranges, forced `redirect: "manual"`
-- **Body limits** — 1 MB default, 8 MB for tRPC payloads
-- **Rate limiting** — four scoped limiters on API surface
-- **Tenancy** — org membership verified on every org-scoped procedure; Drizzle query builder only (no string SQL)
-- **Secrets** — `.env` never committed; `.env.example` documents least-privilege DB grants
-- **Supply chain** — Dependabot + CI audit gates, `pnpm-lock.yaml` committed
-- **Go backend** — refuses to boot with `SPENDPILOT_DEV_AUTH=1` when `SPENDPILOT_ENV=production`
+For its current runtime requirements, Compose services, authentication behavior, and endpoint implementation status, see [spendpilot/README.md](spendpilot/README.md). Do not treat the in-memory API as durable multi-instance storage.
 
-## Author
+## Security and governance
 
-**Mohamed EL HADDIOUI**
+Security is part of the product workflow, not a final checkbox. The codebase includes:
 
-<p>
-  <a href="https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/">
-    <img src="https://img.shields.io/badge/LinkedIn-Mohamed%20EL%20HADDIOUI-0A66C2?logo=linkedin&logoColor=white" alt="LinkedIn" />
-  </a>
-  <a href="https://github.com/MOHAMED-EL-HADDIOUI">
-    <img src="https://img.shields.io/badge/GitHub-MOHAMED--EL--HADDIOUI-181717?logo=github&logoColor=white" alt="GitHub" />
-  </a>
-  <a href="https://mohamedelhaddioui.netlify.app/">
-    <img src="https://img.shields.io/badge/Portfolio-mohamedelhaddioui.netlify.app-00C7B7?logo=netlify&logoColor=white" alt="Portfolio" />
-  </a>
-  <a href="mailto:mohamedelhaddiouioffcile@gmail.com">
-    <img src="https://img.shields.io/badge/Email-mohamedelhaddiouioffcile@gmail.com-D14836?logo=gmail&logoColor=white" alt="Email" />
-  </a>
-</p>
+- Organization access checks on organization-scoped procedures.
+- Parameterized Drizzle queries and bounded Zod inputs.
+- Integer minor-unit money representations to avoid floating-point monetary arithmetic.
+- Allowlisted LLM context, strict response schemas, request budgets, and surfaced fallback mode.
+- Role-aware approval decisions, self-approval protections, expiry and escalation logic.
+- Audit events recorded alongside business mutations.
+- Security headers, scoped rate limiting, and SSRF-conscious outbound request handling in the TypeScript application.
+- A Go production guard that refuses the development-auth bypass in production.
+
+The [security audit report](spendwise-security-audit.html) is dated **16 August 2026** and describes findings observed during that assessment. Treat it as a historical baseline, not a current certification; re-run dependency, code, and deployment checks against the branch and environment you intend to ship.
+
+## CI and validation
+
+The GitHub Actions workflow runs two independent jobs:
+
+| Job | Checks |
+| --- | --- |
+| TypeScript application | Frozen pnpm install, dependency audit, typecheck, Vitest, production build |
+| Go reference backend | Build, go vet, govulncheck, and Go tests |
+
+Run both validation paths before proposing changes to shared business rules.
+
+## Contributing
+
+1. Create a focused branch from main.
+2. Update the shared rules specification and fixtures when changing detection behavior.
+3. Keep monetary calculations in integer minor units.
+4. Add TypeScript and Go conformance tests for rule changes.
+5. Run the relevant validation commands and explain any intentional cross-stack divergence in the pull request.
+
+Never commit organization data, vendor contracts, credentials, generated secrets, or private usage records.
 
 ## License
 
-MIT — see `package.json`.
+MIT — see [LICENSE](LICENSE).
+
+## Author
+
+**Mohamed El Haddioui**
+
+- [Portfolio](https://mohamedelhaddioui.netlify.app/)
+- [LinkedIn](https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/)
+- [GitHub](https://github.com/MOHAMED-EL-HADDIOUI)
+
+---
+
+<div align="center">
+
+**SpendWise AI** — better visibility before the next renewal, and better governance before the next commitment.
+
+</div>
